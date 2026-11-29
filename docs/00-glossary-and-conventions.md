@@ -13,9 +13,12 @@
 | Canonical Term | DB Table (`snake_case`) | Eloquent Model (`PascalCase`) | Scope | Canonical Definition & Disallowed Synonyms |
 | :--- | :--- | :--- | :--- | :--- |
 | **Tenant** | `tenants` | `Tenant` | Central DB | Isolated institutional subscription/deployment unit mapped to exactly one dedicated Tenant DB. *(Do not use `Account`, `Client`, or `Workspace`.)* |
-| **Organisation** | `organisations` | `Organisation` | Central / Tenant | Parent educational trust, society, or group that may own one or more `Institution`s. *(Use British/Indian spelling `Organisation`, never `Organization`.)* |
+| **Organisation** | `organisations` | `Organisation` | Central DB | Parent educational trust, society, or group that may own one or more `Tenant` / `Institution` entities. *(Use British/Indian spelling `Organisation`, never `Organization`.)* |
 | **Institution** | `institutions` | `Institution` | Tenant DB | Legal school or college entity operating within a `Tenant DB`. Holds board affiliations, registration numbers, and institution-level defaults. |
 | **Campus** | `campuses` | `Campus` | Tenant DB | Physical site/branch inside an `Institution` (e.g., Main Campus, Primary Wing Campus). Operational tables scope data via `campus_id`. *(Never use `Branch`, `Location`, or `Center`.)* |
+| **SubscriptionPlan / TenantSubscription / TenantFeatureFlag** | `subscription_plans`, `tenant_subscriptions`, `tenant_feature_flags` | `SubscriptionPlan`, `TenantSubscription`, `TenantFeatureFlag` | Central DB | Commercial SaaS plan tiers (`*_paisa`), active subscription states, and per-tenant module feature toggles. |
+| **TenantWebhookRoute** | `tenant_webhook_routes` | `TenantWebhookRoute` | Central DB | Central lookup & encrypted HMAC secret store mapping incoming payment/WhatsApp/SMS webhooks to `tenant_id` prior to Tenant DB writes. |
+| **TenantMigrationRun** | `tenant_migration_runs` | `TenantMigrationRun` | Central DB | Checkpoint & failure-isolation record for the Resumable Tenant-wise Migration Runner. |
 
 ### 1.2 Academic Structure & Configuration
 
@@ -29,19 +32,21 @@
 | **Section** | `sections` | `Section` | Tenant DB | Instructional cohort/division inside an `AcademicUnit` and `Campus` (e.g., `Section A`, `Section B`; future College alias: **Batch**). |
 | **Subject** | `subjects` | `Subject` | Tenant DB | Instructional discipline (e.g., Mathematics, Hindi, Physics) with optional code, theory/practical flags, and future credit metadata. |
 | **SubjectGroup** | `subject_groups` | `SubjectGroup` | Tenant DB | Reusable bundle of subjects (e.g., Class 11 Science PCM, Class 10 Core, or NEP Elective Basket). |
-| **SubjectEnrollment** | `subject_enrollments` | `SubjectEnrollment` | Tenant DB | Student-level subject mapping per `Enrollment` / `Term`. Supports Class 11–12 streams/electives in Release 1 and NEP 2020 / CBCS courses in Release 3. |
+| **SubjectEnrollment** | `subject_enrollments` | `SubjectEnrollment` | Tenant DB | Student-level subject mapping linked via `student_enrollment_id` (+ optional `Term`). Supports Class 11–12 streams/electives in Release 1 and NEP 2020 / CBCS courses in Release 3. |
+| **PromotionRule / AcademicPeriodLock** | `promotion_rules`, `academic_period_locks` | `PromotionRule`, `AcademicPeriodLock` | Tenant DB | Configurable promotion thresholds (`DECIMAL(5,2)`) and session/term academic edit locks. |
 | **AcademicCalendarEvent** | `academic_calendar_events` | `AcademicCalendarEvent` | Tenant DB | Scheduled holiday, exam window, PTM, or institutional event scoped to `AcademicSession` and optional `Campus`. |
 
 ### 1.3 People, Students, Guardians & Staff
 
 | Canonical Term | DB Table | Eloquent Model | Scope | Canonical Definition & Disallowed Synonyms |
 | :--- | :--- | :--- | :--- | :--- |
-| **User** | `users` | `User` | Central / Tenant | Authenticated identity capable of holding one or more RBAC `Role`s. |
-| **Role / Permission** | `roles`, `permissions` | Spatie RBAC Models | Central / Tenant | Authorization entities managed via `spatie/laravel-permission`. |
+| **PlatformUser** | `platform_users` | `PlatformUser` | Central DB | Central control-plane operator (`Super Admin`) authenticated strictly under the `platform` guard. |
+| **User** | `users` (+ `personal_access_tokens`) | `User` | Tenant DB | Tenant authenticated identity (`web` and `sanctum` guards) capable of holding one or more RBAC `Role`s. |
+| **Role / Permission** | `roles`, `permissions` *(+ `platform_*`)* | Spatie RBAC Models | Central / Tenant | Authorization entities managed via `spatie/laravel-permission`, strictly isolated between Central and Tenant DBs. |
 | **AdmissionEnquiry** | `admission_enquiries` | `AdmissionEnquiry` | Tenant DB | Pre-application prospective student lead. |
 | **AdmissionApplication** | `admission_applications` | `AdmissionApplication` | Tenant DB | Formal admission submission undergoing document verification and approval. |
 | **Student** | `students` | `Student` | Tenant DB | Core learner profile holding identity metadata, `AdmissionNumber`, `ScholarRegisterNumber`, lifecycle state, and encrypted identifiers. *(Never use `Pupil` or `Learner` in code/DB.)* |
-| **Enrollment** | `enrollments` | `Enrollment` | Tenant DB | Session-bound placement linking a `Student` to a `Campus`, `AcademicSession`, `AcademicUnit` (Class), `Section`, and `roll_number`. |
+| **StudentEnrollment** | `student_enrollments` | `StudentEnrollment` | Tenant DB | Session-bound placement linking a `Student` to a `Campus`, `AcademicSession`, `AcademicUnit` (Class), `Section`, `roll_number`, and `enrollment_status` (`UNIQUE(student_id, academic_session_id)`), preserving historical records across Session Rollover. *(Replaces generic `enrollments` to distinguish clearly from `subject_enrollments`.)* |
 | **Guardian** | `guardians` (+ `guardian_student`) | `Guardian` | Tenant DB | Authorized parent or legal guardian linked to one or more `Student`s (enabling sibling grouping and multi-child checkout). **Always `Guardian` (`guardians`) in DB/API/models; UI label is `Parent / Guardian`.** *(Never create a `parents` table.)* |
 | **StaffMember** | `staff_members` | `StaffMember` | Tenant DB | Institutional employee (Teaching or Non-Teaching). Holds designation, department, qualifications, and encrypted PAN/bank/salary fields. *(Never use `Employee` as the primary model name in Release 1.)* |
 | **AdmissionNumber** | `students.admission_number` | `Student` attribute | Tenant DB | Institution-unique enrollment code assigned upon admission confirmation (UI label: `Admission No.`). |
@@ -66,13 +71,14 @@
 | **FeeHead** | `fee_heads` | `FeeHead` | Tenant DB | Ledger classification of fee component (e.g., Tuition Fee, Admission Fee, Lab Fee, Transport Fee, Late Fee, Security Deposit). |
 | **FeeStructure** | `fee_structures` | `FeeStructure` | Tenant DB | Fee schedule per `AcademicSession`, `Campus`, `AcademicUnit`, and `FeeHead` with all amounts in `BIGINT` `*_paisa`. |
 | **FeeInstallment** | `fee_installments` | `FeeInstallment` | Tenant DB | Scheduled due installment with `due_on` date and `amount_paisa`. |
-| **FeeInvoice** | `fee_invoices` | `FeeInvoice` | Tenant DB | Generated financial obligation for a `Student`/`Enrollment` (supports pro-rata mid-session calculation and arrear carry-forward). |
-| **FeeReceipt** | `fee_receipts` | `FeeReceipt` | Tenant DB | Immutable acknowledgement of payment received (Cash, UPI, Gateway, Cheque, Bank Transfer). **Never updated or deleted once posted.** |
+| **FeeInvoice / FeeInvoiceItem** | `fee_invoices`, `fee_invoice_items` | `FeeInvoice`, `FeeInvoiceItem` | Tenant DB | Generated financial obligation and line-item `FeeHead` breakdown for a `Student` / `StudentEnrollment` (supports pro-rata mid-session calculation and arrear carry-forward). |
+| **FeeReceipt / FeeReceiptAllocation** | `fee_receipts`, `fee_receipt_allocations` | `FeeReceipt`, `FeeReceiptAllocation` | Tenant DB | 100% append-only acknowledgement of payment received and invoice allocation. **Never updated or deleted once posted; reversal state derives from `reversal_entries`.** |
 | **LedgerAccount** | `ledger_accounts` | `LedgerAccount` | Tenant DB | Chart-of-accounts node (`asset`, `liability`, `income`, `expense`, `student_receivable`) supporting double-entry posting and Tally export mapping. |
-| **LedgerEntry** | `ledger_entries` | `LedgerEntry` | Tenant DB | Append-only double-entry journal row recording `debit_paisa`, `credit_paisa`, balanced journal group UUID, source reference, and actor. |
-| **ConcessionRequest** | `concession_requests` | `ConcessionRequest` | Tenant DB | Maker-Checker request for fee discount/scholarship/waiver (`amount_paisa` or `percentage`). |
+| **LedgerTransaction** | `ledger_transactions` | `LedgerTransaction` | Tenant DB | Append-only parent journal header grouping balanced `LedgerEntry` legs (`reference_type`, `reference_id`, `posted_at`, `created_by`). |
+| **LedgerEntry** | `ledger_entries` | `LedgerEntry` | Tenant DB | Append-only single-sided double-entry leg (`debit_paisa` XOR `credit_paisa` > 0) under a `LedgerTransaction` where `SUM(debit_paisa) === SUM(credit_paisa)`. |
+| **ConcessionRequest** | `concession_requests` | `ConcessionRequest` | Tenant DB | Maker-Checker request for fee discount/scholarship/waiver (`amount_paisa` or `percentage` `DECIMAL(5,2)`). |
 | **CreditNote / ReversalEntry** | `credit_notes`, `reversal_entries` | `CreditNote`, `ReversalEntry` | Tenant DB | Maker-Checker approved offsetting entries correcting posted invoices/receipts or cheque bounces without mutating original records. |
-| **PaymentTransaction** | `payment_transactions` | `PaymentTransaction` | Tenant DB | Gateway/UPI/Virtual-Account transaction record holding `idempotency_key`, gateway order/payment IDs, `amount_paisa`, and verification status. |
+| **PaymentTransaction / PaymentTransactionAllocation** | `payment_transactions`, `payment_transaction_allocations` | `PaymentTransaction`, `PaymentTransactionAllocation` | Tenant DB | Gateway/UPI/Virtual-Account transaction record holding `idempotency_key`, gateway order/payment IDs, `amount_paisa`, status, and sibling multi-child invoice split lines. |
 | **ReconciliationException** | `reconciliation_exceptions` | `ReconciliationException` | Tenant DB | Surfaced mismatch queue item (timeout, duplicate payment, overpayment, webhook mismatch, unallocated bank credit) awaiting resolution. |
 | **CounterClosingReport** | `counter_closing_reports` | `CounterClosingReport` | Tenant DB | Daily cash/UPI/cheque reconciliation summary per cashier and `Campus`. |
 | **FinancialPeriodLock** | `financial_period_locks` | `FinancialPeriodLock` | Tenant DB | Immutable lock date/session preventing backdated ledger postings without Maker-Checker Principal unlock. |
@@ -81,15 +87,15 @@
 
 | Canonical Term | DB Table | Eloquent Model | Scope | Canonical Definition & Disallowed Synonyms |
 | :--- | :--- | :--- | :--- | :--- |
-| **GradingScale** | `grading_scales` | `GradingScale` | Tenant DB | Formula/band-driven board grading definition (CBSE, ICSE, State Board, future SGPA/CGPA bands). |
+| **GradingScale / GradingScaleBand** | `grading_scales`, `grading_scale_bands` | `GradingScale`, `GradingScaleBand` | Tenant DB | Formula/band-driven board grading definition (`DECIMAL(5,2)` percentage/grade-point ranges for CBSE, ICSE, State Board, and future SGPA/CGPA). |
 | **Exam / ExamSchedule** | `exams`, `exam_schedules` | `Exam`, `ExamSchedule` | Tenant DB | Assessment definition (`Term` scoped) and per-subject date, `max_marks` (`DECIMAL(5,2)`), and `pass_marks` (`DECIMAL(5,2)`). |
 | **MarksEntry** | `marks_entries` | `MarksEntry` | Tenant DB | Student subject score (`marks_obtained` `DECIMAL(5,2)`, absence flag, verification lock status). |
 | **MarksModificationRequest** | `marks_modification_requests` | `MarksModificationRequest` | Tenant DB | Maker-Checker request for post-lock marks correction, grace marks, or re-evaluation updates. |
-| **ReportCardBatch** | `report_card_batches` | `ReportCardBatch` | Tenant DB | Chunked `Bus::batch` job record tracking 2,000-PDF generation progress, retries, and S3 artifact paths. |
+| **ReportCardBatch / StudentReportCard** | `report_card_batches`, `student_report_cards` | `ReportCardBatch`, `StudentReportCard` | Tenant DB | Chunked `Bus::batch` job tracker and versioned pre-generated bilingual PDF records (`s3_path`, `stale_regeneration_required`). |
 | **HomeworkAssignment / HomeworkSubmission** | `homework_assignments`, `homework_submissions` | `HomeworkAssignment`, `HomeworkSubmission` | Tenant DB | Teacher-assigned coursework with signed S3 attachments and student submission/review workflow. |
 | **CertificateTemplate / CertificateIssue** | `certificate_templates`, `certificate_issues` | `CertificateTemplate`, `CertificateIssue` | Tenant DB | Placeholder-driven templates and issued certificate ledger (TC, Bonafide, Character) with serial numbers and verification metadata. |
-| **ApprovalRequest** | `approval_requests` | `ApprovalRequest` | Tenant DB | Reusable polymorphic Maker-Checker request (`maker_user_id`, `checker_user_id`, `status`, `payload_json`, `decision_reason`). |
-| **AuditLog** | `audit_logs` | `AuditLog` | Central / Tenant | Append-only, SHA-256 hash-chained log (`previous_hash`, `row_hash`) capturing approvals, financial reversals, marks edits, role changes, and PII "View Full" reveals. |
+| **ApprovalRequest** | `approval_requests` | `ApprovalRequest` | Tenant DB | Reusable polymorphic Maker-Checker request (`maker_user_id`, `checker_user_id`, `status`, `payload_json`, `maker_reason`, `checker_reason`). |
+| **AuditLog / PlatformAuditLog** | `audit_logs`, `platform_audit_logs` | `AuditLog`, `PlatformAuditLog` | Tenant / Central | Append-only, SHA-256 hash-chained logs (`previous_hash`, `row_hash`) capturing approvals, financial reversals, marks edits, role changes, break-glass actions, and PII "View Full" reveals. |
 | **ConsentRecord** | `parental_consents` | `ConsentRecord` | Tenant DB | Versioned guardian/data-principal consent record governing communication channels and DPDP Act 2023 processing purposes. |
 | **MessageDispatch** | `message_dispatches` | `MessageDispatch` | Tenant DB | Per-recipient notification attempt log tracking channel (`push`, `whatsapp`, `dlt_sms`), template ID, delivery status, and fallback transitions. |
 | **MessageCreditLedger** | `message_credit_ledgers` | `MessageCreditLedger` | Central / Tenant | Institution message credit balance and debit ledger (Stage 12 hard sending cap; expanded to GST wallet in Stage 16). |
@@ -99,10 +105,12 @@
 ## 2. Locked Engineering & Naming Conventions
 
 ### 2.1 Monetary & Numeric Storage Rules (Strictly Locked)
-- **Monetary Values — `BIGINT` in Paisa (`*_paisa`) ONLY:**
-  - Every monetary column across fees, invoices, receipts, double-entry ledger rows, concessions, credit notes, reversals, refunds, late fines, security deposits, message credit pricing, and staff salary structures **MUST** be stored as signed `BIGINT` representing **paisa** (1 INR = 100 paisa, e.g., ₹1,250.50 = `125050`).
+- **Unencrypted Monetary Values — `BIGINT` in Paisa (`*_paisa`) ONLY:**
+  - Every unencrypted monetary column across fees, invoices, receipts, double-entry `ledger_entries`, concessions, credit notes, reversals, refunds, late fines, security deposits, counter closings, and subscription plan pricing **MUST** be stored as signed `BIGINT` representing **paisa** (1 INR = 100 paisa, e.g., ₹1,250.50 = `125050`).
   - Column naming suffix: **`*_paisa`** (e.g., `amount_paisa`, `debit_paisa`, `credit_paisa`, `paid_paisa`, `balance_paisa`, `waiver_paisa`, `refund_paisa`).
   - **NEVER** use `FLOAT`, `DOUBLE`, or `DECIMAL` for currency amounts. Convert paisa to formatted rupees (`₹1,250.50` / Indian grouping `1,00,000.00`) strictly at the presentation/export boundary using a dedicated Money value object/formatter.
+- **Encrypted Monetary PII — `TEXT` via `EncryptedPaisaCast` ONLY:**
+  - Because Laravel `encrypted` casts output ciphertext strings, encrypted monetary PII (e.g., `staff_members.encrypted_base_salary_paisa`, `encrypted_allowances_paisa`, `encrypted_gross_salary_paisa`) **MUST** use **`TEXT` columns** backed by a custom integer-paisa encrypted cast (`EncryptedPaisaCast`) — **NEVER `BIGINT`**.
 - **Non-Monetary Decimals — `DECIMAL(5,2)` ONLY:**
   - Reserve `DECIMAL(5,2)` strictly for non-monetary fractional quantities: exam marks (`max_marks`, `pass_marks`, `marks_obtained`), percentage thresholds (`percentage`), attendance rates (`attendance_percentage`), and future college academic credits (`credit_hours`, `grade_point`, `sgpa`, `cgpa`).
 

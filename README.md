@@ -3,15 +3,15 @@
 A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform for **Indian K–12 Schools (Release 1 MVP)** and **Colleges & Universities (Release 3)**—built on one unified codebase supporting both multi-tenant SaaS and dedicated standalone deployments (`TENANCY_MODE=saas|standalone`).
 
 > [!IMPORTANT]
-> **Current Phase Lock:** **Stage 2 (System Architecture, Database ERD, Tenancy, Security, API & ADRs — Docs-Only)**.  
-> Application code, database migrations, Composer packages, and deployment scripts are strictly prohibited until Stage 0–3 design gates are reviewed and approved per [`AGENTS.md`](AGENTS.md).
+> **Current Phase Lock:** **Stage 3 (UI/UX Design System, Testing Strategy, Deployment Guide & Final Blueprint Sync — Docs-Only)**.  
+> Application code, database migrations, Composer packages, and deployment scripts are strictly prohibited until Stage 3 approval unlocks Stage 4 per [`AGENTS.md`](AGENTS.md).
 
 ---
 
 ## Current Milestone Status
 
-- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0 & 1 Approved ✅)
-- **Active Stage:** **Stage 2 (Critical Architecture & Database Design Gate — Docs-Only)**
+- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0, 1 & 2 Approved ✅)
+- **Active Stage:** **Stage 3 (Final Pre-Code Blueprint — Docs-Only)**
 - **Pilot Target:** 2,000 enrolled students per institution calibrated on baseline **2 vCPU / 8 GB RAM** VPS hardware
 
 ---
@@ -68,6 +68,10 @@ A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform 
 - [`docs/adr/003-double-entry-ledger-and-reconciliation.md`](docs/adr/003-double-entry-ledger-and-reconciliation.md) — ADR 003: Append-Only Double-Entry Ledger (`BIGINT` `*_paisa`) & Reconciliation Engine
 - [`docs/adr/004-dpdp-privacy-and-zero-aadhaar-storage.md`](docs/adr/004-dpdp-privacy-and-zero-aadhaar-storage.md) — ADR 004: Zero Raw Aadhaar Storage, Blind-Indexed PII & DPDP Governance
 
-### Upcoming Documentation Stages *(Not Yet Created)*
-- **Stage 3:** `11-ui-ux-guidelines.md`, screen inventory, and component design system
-- **Stage 4+:** `12-testing-strategy.md`, `13-deployment-guide.md`, and application implementation
+### Stage 3 — UI/UX Design System, Testing Strategy & Deployment Runbooks
+- [`docs/11-ui-ux-guidelines.md`](docs/11-ui-ux-guidelines.md) — FilamentPHP v5 multi-panel architecture, Livewire v4 PWA design system, screen inventory, non-PII Service Worker rules, and Headless Chromium Hindi PDF lock
+- [`docs/12-testing-strategy.md`](docs/12-testing-strategy.md) — Automated quality gates (PestPHP, Larastan L6+, Pint), cross-tenant isolation suite, Indian `TenantDemoSeeder` spec, and Stage 17 load/DR benchmarks
+- [`docs/13-deployment-guide.md`](docs/13-deployment-guide.md) — Windows local setup, safe Stage 4 Laravel 13 bootstrap procedure, Linux VPS (2 vCPU / 8 GB RAM) production setup, and backup/DR SOP
+
+### Next Execution Milestone *(Unlocks After Stage 3 Approval)*
+- **Stage 4+:** Laravel 13 application foundation, CI/CD, Resumable Tenant-wise Migration Runner, and Release 1 School ERP module implementation
