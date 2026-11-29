@@ -8,7 +8,7 @@
 
 ## 1. Current Phase Lock
 
-* **Active Stage:** Stage 0 + Stage 1 (Product Discovery, Naming Glossary & Complete PRD — Docs-Only)
+* **Active Stage:** Stage 2 (System Architecture, Database ERD, Tenancy, Security, API & ADRs — Docs-Only)
 * **Allowed Actions Now:** Create and refine Markdown documentation inside `docs/` and `README.md`.
 * **Strictly Forbidden Until Stage 4 Approval:** Creating Laravel application code, PHP classes, migrations, Composer installs, or deployment scripts.
 
@@ -45,8 +45,8 @@ Never introduce unapproved frameworks, paid UI libraries (e.g., Flux Pro), or co
 * **NEVER** directly query, update, or delete another module's database tables from outside that module.
 
 ### Rule 3 — Financial Integrity & Double-Entry Ledger
-* **NEVER** use `FLOAT` or `DOUBLE` for monetary values. Always use `BIGINT` (stored in paisa) or `DECIMAL(12,2)`.
-* All fee obligations, payments, discounts, refunds, late fees, and cheque bounces **MUST** be written to an append-only double-entry ledger inside `DB::transaction()`.
+* **NEVER** use `FLOAT`, `DOUBLE`, or `DECIMAL` for monetary values. All unencrypted monetary columns (fees, invoices, payments, receipts, credit notes, ledger rows, counter closings, refunds) **MUST** use signed **`BIGINT` stored in paisa (`*_paisa`)**. Reserve `DECIMAL(5,2)` strictly for non-monetary decimals (marks, percentages, attendance rates, and future academic credits). Encrypted monetary PII (such as staff salary fields) **MUST** use `TEXT` columns backed by a custom integer-paisa encrypted cast (never `BIGINT`).
+* All fee obligations, payments, discounts, refunds, late fees, and cheque bounces **MUST** be written to an append-only double-entry ledger (`ledger_transactions` + balanced `ledger_entries`) inside `DB::transaction()`.
 * **NEVER** `UPDATE` or `DELETE` posted fee receipts or ledger rows. Corrections must be posted as Maker-Checker approved Reversal / Credit-Note entries.
 * Enforce payment webhook idempotency, duplicate-payment prevention, reconciliation exception logging, and Financial Period Locking on closed academic sessions.
 

@@ -291,10 +291,10 @@ INDIAN-EDUCATION-ERP/
 
 ---
 
-## 6. Master Progress Tracker (0 / 19)
+## 6. Master Progress Tracker (2 / 19)
 
-* [ ] **Stage 0** — Product Discovery, Naming Glossary & Concurrency SLAs
-* [ ] **Stage 1** — School PRD, Exception Workflows, Privacy Rules & College Compatibility
+* [x] **Stage 0** — Product Discovery, Naming Glossary & Concurrency SLAs
+* [x] **Stage 1** — School PRD, Exception Workflows, Privacy Rules & College Compatibility
 * [ ] **Stage 2** — System Architecture, ERD, Ledger & Tenant Isolation Design
 * [ ] **Stage 3** — UI/UX Design System (Filament v5 + PWA Verification)
 * [ ] **Stage 4** — Project Foundation, Windows/Linux Setup, CI & Resumable Migration Runner
