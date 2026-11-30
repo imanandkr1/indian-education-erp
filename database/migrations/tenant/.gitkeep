@@ -1,0 +1,7 @@
+# Tenant migrations go here.
+# Each .php file in this directory is run by `php artisan erp:tenants-migrate`
+# for every Institution's database.
+#
+# AGENTS.md Rule 1: Tables in tenant migrations MUST NOT contain a `tenant_id` column.
+# AGENTS.md Rule 3: Monetary columns MUST use BIGINT *_paisa (never FLOAT/DOUBLE/DECIMAL for money).
+# AGENTS.md Rule 6: Never wrap DDL in DB::transaction() — MySQL auto-commits CREATE/ALTER TABLE.

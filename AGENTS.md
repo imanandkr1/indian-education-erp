@@ -8,9 +8,10 @@
 
 ## 1. Current Phase Lock
 
-* **Active Stage:** Stage 3 (UI/UX Design System, Testing Strategy, Deployment Guide & Final Blueprint Sync — Docs-Only)
-* **Allowed Actions Now:** Create and refine Markdown documentation inside `docs/` and `README.md`.
-* **Strictly Forbidden Until Stage 4 Approval:** Creating Laravel application code, PHP classes, migrations, Composer installs, or deployment scripts.
+* **Completed Stage:** Stage 4 (Project Foundation, Laravel 13 Bootstrap, CI & Quality Gates)
+* **Next Pending Stage (Awaiting Explicit Human Approval):** Stage 5 (Core Platform, Security & Tamper-Evident Audit Governance)
+* **Allowed Actions Now:** Stage 4 verification/fixes only; inspect docs/code and prepare Stage 5 implementation plan when requested.
+* **Strictly Forbidden Until Explicit Stage 5 Approval:** Building Stage 5+ features (Organisation/Institution/Campus CRUD UI, 2FA UI, Maker-Checker engine, full RBAC matrix seeder, hash-chained audit logs) or Stage 6+ school modules.
 
 ---
 

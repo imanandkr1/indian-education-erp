@@ -1,0 +1,13 @@
+/*
+ * PWA Stylesheet — Parent/Student Progressive Web App
+ *
+ * Tailwind CSS v4 is loaded via the @tailwindcss/vite plugin in vite.config.js.
+ * Custom PWA-specific utilities and component overrides go here.
+ *
+ * AGENTS.md Rule 11: Service Worker caches ONLY static app-shell assets
+ * (this CSS file, fonts, icons). It NEVER caches authenticated HTML pages
+ * or /api/v1/* JSON responses.
+ */
+@import "tailwindcss";
+
+/* PWA-specific custom styles will be added in Stage 6+ */

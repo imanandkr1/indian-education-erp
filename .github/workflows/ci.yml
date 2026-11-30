@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }} — Tests, PHPStan, Pint
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        php: [ '8.4' ]
+
+    services:
+      mysql_test:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: erp_central_testing
+          MYSQL_USER: erp_local
+          MYSQL_PASSWORD: ci_test_only_password
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, mbstring, intl, bcmath, zip, curl, redis
+          coverage: none
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ matrix.php }}-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Grant MySQL test privileges for dynamic tenant DBs
+        run: |
+          mysql -h 127.0.0.1 -P 3307 -u root -proot -e "GRANT ALL PRIVILEGES ON *.* TO 'erp_local'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;"
+
+      - name: Prepare .env and .env.testing
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+          cat << 'EOF' > .env.testing
+          APP_ENV=testing
+          APP_KEY=base64:46uTF/WJwnXk5iU7jiRALGRQrKHtRTwJc07e8F+brUA=
+          DB_CONNECTION=central
+          DB_HOST=127.0.0.1
+          DB_PORT=3307
+          DB_DATABASE=erp_central_testing
+          DB_USERNAME=erp_local
+          DB_PASSWORD=ci_test_only_password
+          REDIS_CLIENT=predis
+          REDIS_HOST=127.0.0.1
+          REDIS_PORT=6379
+          TENANCY_MODE=saas
+          CENTRAL_DOMAIN=localhost
+          BLIND_INDEX_KEY_V1=ci_test_blind_index_key_32_bytes
+          CACHE_STORE=array
+          SESSION_DRIVER=array
+          QUEUE_CONNECTION=sync
+          EOF
+
+      - name: Run central testing DB migrations
+        run: php artisan migrate --database=central --force --env=testing --ansi
+
+      - name: Check code style (Pint)
+        run: ./vendor/bin/pint --test
+
+      - name: Static analysis (PHPStan Level 6)
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+
+      - name: Run tests (Pest)
+        run: php artisan test --ansi
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build frontend assets
+        run: npm run build

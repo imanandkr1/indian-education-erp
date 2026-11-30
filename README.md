@@ -3,15 +3,15 @@
 A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform for **Indian K–12 Schools (Release 1 MVP)** and **Colleges & Universities (Release 3)**—built on one unified codebase supporting both multi-tenant SaaS and dedicated standalone deployments (`TENANCY_MODE=saas|standalone`).
 
 > [!IMPORTANT]
-> **Current Phase Lock:** **Stage 3 (UI/UX Design System, Testing Strategy, Deployment Guide & Final Blueprint Sync — Docs-Only)**.  
-> Application code, database migrations, Composer packages, and deployment scripts are strictly prohibited until Stage 3 approval unlocks Stage 4 per [`AGENTS.md`](AGENTS.md).
+> **Current Phase Lock:** **Stage 4 Complete ✅ — Ready for Stage 5 Approval** (`AGENTS.md`).  
+> Stage 4 Laravel 13 foundation, `stancl/tenancy` v3.x configuration (`TENANCY_MODE=saas|standalone`), Resumable Tenant-wise Migration Runner, `/api/health`, PII-scrubbed logging, GitHub Actions CI, and quality gates (`PestPHP`, `Larastan L6+`, `Laravel Pint`) are verified. Stage 5+ implementation remains locked pending explicit plan approval.
 
 ---
 
 ## Current Milestone Status
 
-- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0, 1 & 2 Approved ✅)
-- **Active Stage:** **Stage 3 (Final Pre-Code Blueprint — Docs-Only)**
+- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0–4 Approved/Complete ✅ — `5 / 19`)
+- **Next Stage:** **Stage 5 (Core Platform, Security & Tamper-Evident Audit Governance)** *(awaiting plan approval)*
 - **Pilot Target:** 2,000 enrolled students per institution calibrated on baseline **2 vCPU / 8 GB RAM** VPS hardware
 
 ---
@@ -73,5 +73,5 @@ A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform 
 - [`docs/12-testing-strategy.md`](docs/12-testing-strategy.md) — Automated quality gates (PestPHP, Larastan L6+, Pint), cross-tenant isolation suite, Indian `TenantDemoSeeder` spec, and Stage 17 load/DR benchmarks
 - [`docs/13-deployment-guide.md`](docs/13-deployment-guide.md) — Windows local setup, safe Stage 4 Laravel 13 bootstrap procedure, Linux VPS (2 vCPU / 8 GB RAM) production setup, and backup/DR SOP
 
-### Next Execution Milestone *(Unlocks After Stage 3 Approval)*
-- **Stage 4+:** Laravel 13 application foundation, CI/CD, Resumable Tenant-wise Migration Runner, and Release 1 School ERP module implementation
+### Latest Completed Milestone *(Stage 4 — Complete ✅)*
+- **Stage 4:** Laravel 13 application foundation, `TENANCY_MODE=saas|standalone` configuration, CI/CD (`.github/workflows/ci.yml`), Resumable Tenant-wise Migration Runner (`erp:tenants-migrate`), `/api/health`, PII-scrubbed logging, and quality gates (`PestPHP`, `Larastan L6+`, `Laravel Pint`).
