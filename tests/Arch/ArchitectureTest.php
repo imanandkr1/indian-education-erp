@@ -8,7 +8,8 @@ use App\Support\Database\TenantConnection;
 /**
  * Architecture Tests
  *
- * Verify that code structure conforms to AGENTS.md architectural guardrails.
+ * Verify that code structure conforms to AGENTS.md architectural guardrails
+ * and docs/12-testing-strategy.md §1.1 automated rules.
  *
  * Run: php artisan test --testsuite=Arch
  */
@@ -33,8 +34,6 @@ test('nwidart/laravel-modules is not installed (pure PSR-4 modules only)', funct
 
 // ============================================================================
 // 2. Monetary column integrity — AGENTS.md Rule 3
-//    No FLOAT, DOUBLE, or unqualified DECIMAL in migration schema calls.
-//    DECIMAL(5,2) is allowed strictly for marks/percentages/attendance rates.
 // ============================================================================
 
 test('no float() or double() columns in central migrations', function () {
@@ -65,12 +64,22 @@ test('no monetary decimal columns in central migrations (only DECIMAL(5,2) for m
 
 test('no float() or double() columns in tenant migrations', function () {
     $files = archGetMigrationFiles('database/migrations/tenant');
-    expect($files)->toBeArray();
+    expect($files)->not->toBeEmpty();
 
     foreach ($files as $content) {
         expect($content)
             ->not->toContain('->float(')
             ->not->toContain('->double(');
+    }
+});
+
+test('no monetary decimal columns in tenant migrations', function () {
+    $files = archGetMigrationFiles('database/migrations/tenant');
+    expect($files)->not->toBeEmpty();
+
+    foreach ($files as $content) {
+        $hasBadDecimal = preg_match('/->decimal\((?![\'"][^\']+[\'"],\s*5,\s*2\))/', $content);
+        expect((int) $hasBadDecimal)->toBe(0);
     }
 });
 
@@ -91,7 +100,7 @@ test('no aadhaar_number column defined in any central migration', function () {
 
 test('no raw aadhaar storage in tenant migrations', function () {
     $files = archGetMigrationFiles('database/migrations/tenant');
-    expect($files)->toBeArray();
+    expect($files)->not->toBeEmpty();
 
     foreach ($files as $content) {
         expect($content)
@@ -106,7 +115,7 @@ test('no raw aadhaar storage in tenant migrations', function () {
 
 test('tenant migrations do not contain tenant_id columns', function () {
     $files = archGetMigrationFiles('database/migrations/tenant');
-    expect($files)->toBeArray();
+    expect($files)->not->toBeEmpty();
 
     foreach ($files as $content) {
         expect($content)->not->toContain("'tenant_id'");
@@ -114,7 +123,7 @@ test('tenant migrations do not contain tenant_id columns', function () {
 });
 
 // ============================================================================
-// 5. Connection discipline — AGENTS.md Rule 1
+// 5. Connection & PSR-4 Module Boundary Discipline
 // ============================================================================
 
 test('CentralModel uses CentralConnection trait')
@@ -124,14 +133,6 @@ test('CentralModel uses CentralConnection trait')
 test('TenantModel uses TenantConnection trait')
     ->expect('App\Support\Database\TenantModel')
     ->toUse('App\Support\Database\TenantConnection');
-
-test('TenantMigrationRun model extends CentralModel')
-    ->expect('App\Modules\Platform\Models\Central\TenantMigrationRun')
-    ->toExtend('App\Support\Database\CentralModel');
-
-test('PlatformUser model extends CentralModel')
-    ->expect('App\Modules\IAM\Models\Central\PlatformUser')
-    ->toExtend('App\Support\Database\CentralModel');
 
 test('all Central module models resolve CentralConnection trait at runtime', function () {
     $centralModelFiles = glob(app_path('Modules/*/Models/Central/*.php')) ?: [];
@@ -150,7 +151,7 @@ test('all Central module models resolve CentralConnection trait at runtime', fun
 
 test('all Tenant module models resolve TenantConnection trait at runtime', function () {
     $tenantModelFiles = glob(app_path('Modules/*/Models/Tenant/*.php')) ?: [];
-    expect($tenantModelFiles)->toBeArray();
+    expect($tenantModelFiles)->not->toBeEmpty();
 
     foreach ($tenantModelFiles as $file) {
         $relative = str_replace([app_path().DIRECTORY_SEPARATOR, '.php', '/'], ['', '', '\\'], $file);
@@ -163,13 +164,36 @@ test('all Tenant module models resolve TenantConnection trait at runtime', funct
     }
 });
 
+test('PSR-4 module Actions and Services never import another module\'s Models directly', function () {
+    $moduleDirs = glob(app_path('Modules/*'), GLOB_ONLYDIR) ?: [];
+    expect($moduleDirs)->not->toBeEmpty();
+
+    foreach ($moduleDirs as $moduleDir) {
+        $moduleName = basename($moduleDir);
+        $codeFiles = array_merge(
+            glob($moduleDir.'/Actions/*.php') ?: [],
+            glob($moduleDir.'/Services/*.php') ?: [],
+        );
+
+        foreach ($codeFiles as $file) {
+            $content = (string) file_get_contents($file);
+            if (preg_match_all('/^use\s+App\\\\Modules\\\\([A-Za-z0-9_]+)\\\\Models\\\\/m', $content, $matches)) {
+                foreach ($matches[1] as $importedModule) {
+                    expect($importedModule)->toBe(
+                        $moduleName,
+                        "Module boundary violation in [{$file}]: imports Models from [{$importedModule}]."
+                    );
+                }
+            }
+        }
+    }
+});
+
 // ============================================================================
-// Helper functions — prefixed with 'arch' to avoid global namespace collisions
+// Helper functions
 // ============================================================================
 
 /**
- * Collect the string content of all PHP migration files in a directory.
- *
  * @return list<string>
  */
 function archGetMigrationFiles(string $relativePath): array
@@ -190,8 +214,6 @@ function archGetMigrationFiles(string $relativePath): array
 }
 
 /**
- * Return the list of package names from composer.json require + require-dev.
- *
  * @return list<string>
  */
 function getArchComposerPackages(): array

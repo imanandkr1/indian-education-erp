@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\Tenancy\Context\RbacContextSwitcher;
+use App\Support\Tenancy\Middleware\ConfigureCentralSessionCookie;
+use App\Support\Tenancy\Middleware\ConfigureTenantSessionCookie;
+use App\Support\Tenancy\Middleware\InitializeTenancyForMode;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -16,7 +21,6 @@ use Stancl\Tenancy\Middleware;
 
 class TenancyServiceProvider extends ServiceProvider
 {
-    // By default, no namespace is used to support the callable array syntax.
     public static string $controllerNamespace = '';
 
     /**
@@ -25,21 +29,10 @@ class TenancyServiceProvider extends ServiceProvider
     public function events(): array
     {
         return [
-            // Tenant events
             Events\CreatingTenant::class => [],
-            Events\TenantCreated::class => [
-                JobPipeline::make([
-                    Jobs\CreateDatabase::class,
-                    Jobs\MigrateDatabase::class,
-                    // Jobs\SeedDatabase::class,
-
-                    // Your own jobs to prepare the tenant.
-                    // Provision API keys, create S3 buckets, anything you want!
-
-                ])->send(function (Events\TenantCreated $event) {
-                    return $event->tenant;
-                })->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.
-            ],
+            // Tenant DB creation + migrations are explicitly orchestrated via
+            // CreateTenantWithDatabaseAction + Resumable Tenant Migration Runner (erp:tenants-migrate).
+            Events\TenantCreated::class => [],
             Events\SavingTenant::class => [],
             Events\TenantSaved::class => [],
             Events\UpdatingTenant::class => [],
@@ -50,10 +43,9 @@ class TenancyServiceProvider extends ServiceProvider
                     Jobs\DeleteDatabase::class,
                 ])->send(function (Events\TenantDeleted $event) {
                     return $event->tenant;
-                })->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.
+                })->shouldBeQueued(false),
             ],
 
-            // Domain events
             Events\CreatingDomain::class => [],
             Events\DomainCreated::class => [],
             Events\SavingDomain::class => [],
@@ -63,14 +55,12 @@ class TenancyServiceProvider extends ServiceProvider
             Events\DeletingDomain::class => [],
             Events\DomainDeleted::class => [],
 
-            // Database events
             Events\DatabaseCreated::class => [],
             Events\DatabaseMigrated::class => [],
             Events\DatabaseSeeded::class => [],
             Events\DatabaseRolledBack::class => [],
             Events\DatabaseDeleted::class => [],
 
-            // Tenancy events
             Events\InitializingTenancy::class => [],
             Events\TenancyInitialized::class => [
                 Listeners\BootstrapTenancy::class,
@@ -82,30 +72,35 @@ class TenancyServiceProvider extends ServiceProvider
             ],
 
             Events\BootstrappingTenancy::class => [],
-            Events\TenancyBootstrapped::class => [],
+            Events\TenancyBootstrapped::class => [
+                function (Events\TenancyBootstrapped $event): void {
+                    app(RbacContextSwitcher::class)->switchToTenant((string) $event->tenancy->tenant->getTenantKey());
+                },
+            ],
             Events\RevertingToCentralContext::class => [],
-            Events\RevertedToCentralContext::class => [],
+            Events\RevertedToCentralContext::class => [
+                function (): void {
+                    app(RbacContextSwitcher::class)->revertToCentral();
+                },
+            ],
 
-            // Resource syncing
             Events\SyncedResourceSaved::class => [
                 Listeners\UpdateSyncedResource::class,
             ],
 
-            // Fired only when a synced resource is changed in a different DB than the origin DB (to avoid infinite loops)
             Events\SyncedResourceChangedInForeignDatabase::class => [],
         ];
     }
 
     public function register(): void
     {
-        //
+        $this->app->singleton(RbacContextSwitcher::class);
     }
 
     public function boot(): void
     {
         $this->bootEvents();
         $this->mapRoutes();
-
         $this->makeTenancyMiddlewareHighestPriority();
     }
 
@@ -124,7 +119,7 @@ class TenancyServiceProvider extends ServiceProvider
 
     protected function mapRoutes(): void
     {
-        $this->app->booted(function () {
+        $this->app->booted(function (): void {
             if (file_exists(base_path('routes/tenant.php'))) {
                 Route::namespace(static::$controllerNamespace)
                     ->group(base_path('routes/tenant.php'));
@@ -135,18 +130,28 @@ class TenancyServiceProvider extends ServiceProvider
     protected function makeTenancyMiddlewareHighestPriority(): void
     {
         $tenancyMiddleware = [
-            // Even higher priority than the initialization middleware
+            // Safeguard #1: Ensure tenancy + strict session cookie names are ALWAYS
+            // resolved before StartSession reads config('session.cookie').
             Middleware\PreventAccessFromCentralDomains::class,
-
+            InitializeTenancyForMode::class,
             Middleware\InitializeTenancyByDomain::class,
             Middleware\InitializeTenancyBySubdomain::class,
             Middleware\InitializeTenancyByDomainOrSubdomain::class,
             Middleware\InitializeTenancyByPath::class,
             Middleware\InitializeTenancyByRequestData::class,
+            ConfigureCentralSessionCookie::class,
+            ConfigureTenantSessionCookie::class,
         ];
 
-        foreach (array_reverse($tenancyMiddleware) as $middleware) {
-            $this->app[Kernel::class]->prependToMiddlewarePriority($middleware);
+        /** @var Kernel $kernel */
+        $kernel = $this->app[Kernel::class];
+
+        // Put StartSession right after our tenancy & cookie middlewares in global priority.
+        if (method_exists($kernel, 'prependToMiddlewarePriority')) {
+            $kernel->prependToMiddlewarePriority(StartSession::class);
+            foreach (array_reverse($tenancyMiddleware) as $middleware) {
+                $kernel->prependToMiddlewarePriority($middleware);
+            }
         }
     }
 }

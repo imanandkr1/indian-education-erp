@@ -4,33 +4,30 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Providers;
 
+use App\Modules\Platform\Models\Central\Organisation;
+use App\Modules\Platform\Models\Central\Tenant;
+use App\Modules\Platform\Models\Tenant\Campus;
+use App\Modules\Platform\Models\Tenant\Institution;
+use App\Modules\Platform\Policies\CampusPolicy;
+use App\Modules\Platform\Policies\InstitutionPolicy;
+use App\Modules\Platform\Policies\OrganisationPolicy;
+use App\Modules\Platform\Policies\TenantPolicy;
+use App\Support\Tenancy\ActiveCampusContext;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
-/**
- * PlatformServiceProvider
- *
- * Bootstraps the Platform module — the central control plane covering
- * Tenant management, Domain management, Tenant Migration Runner, and
- * central Super-Admin / Platform Ops authentication.
- *
- * Stage 4: Minimal registration harness.
- * Stage 5+: Register Filament panels, policies, routes, and event listeners.
- */
 class PlatformServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        // Stage 5+: bind Platform-module contracts / interfaces here.
+        $this->app->singleton(ActiveCampusContext::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // Stage 5+: load routes, views, translations, and event listeners.
+        Gate::policy(Organisation::class, OrganisationPolicy::class);
+        Gate::policy(Tenant::class, TenantPolicy::class);
+        Gate::policy(Institution::class, InstitutionPolicy::class);
+        Gate::policy(Campus::class, CampusPolicy::class);
     }
 }

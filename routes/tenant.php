@@ -2,28 +2,26 @@
 
 declare(strict_types=1);
 
+use App\Support\Tenancy\Middleware\ConfigureTenantSessionCookie;
+use App\Support\Tenancy\Middleware\InitializeTenancyForMode;
 use Illuminate\Support\Facades\Route;
-use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
-use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
 /*
 |--------------------------------------------------------------------------
-| Tenant Routes
+| Tenant Web Routes (SaaS Domain/Subdomain + Standalone Mode)
 |--------------------------------------------------------------------------
-|
-| Here you can register the tenant routes for your application.
-| These routes are loaded by the TenantRouteServiceProvider.
-|
-| Feel free to customize them however you want. Good luck!
-|
 */
 
 Route::middleware([
+    InitializeTenancyForMode::class,
+    ConfigureTenantSessionCookie::class,
     'web',
-    InitializeTenancyByDomain::class,
-    PreventAccessFromCentralDomains::class,
-])->group(function () {
-    Route::get('/', function () {
-        return 'This is your multi-tenant application. The id of the current tenant is '.tenant('id');
-    });
+])->group(function (): void {
+    Route::get('/_tenant/context', function () {
+        return response()->json([
+            'status' => 'ok',
+            'tenant_id' => (string) tenant('id'),
+            'tenancy_mode' => config('erp.tenancy_mode'),
+        ]);
+    })->name('tenant.context');
 });

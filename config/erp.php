@@ -42,5 +42,6 @@ return [
     | NEVER log this value or expose it in API responses.
     */
     'blind_index_key_v1' => env('BLIND_INDEX_KEY_V1'),
+    'blind_index_key_v2' => env('BLIND_INDEX_KEY_V2'),
 
 ];

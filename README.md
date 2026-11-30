@@ -3,15 +3,15 @@
 A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform for **Indian K–12 Schools (Release 1 MVP)** and **Colleges & Universities (Release 3)**—built on one unified codebase supporting both multi-tenant SaaS and dedicated standalone deployments (`TENANCY_MODE=saas|standalone`).
 
 > [!IMPORTANT]
-> **Current Phase Lock:** **Stage 4 Complete ✅ — Ready for Stage 5 Approval** (`AGENTS.md`).  
-> Stage 4 Laravel 13 foundation, `stancl/tenancy` v3.x configuration (`TENANCY_MODE=saas|standalone`), Resumable Tenant-wise Migration Runner, `/api/health`, PII-scrubbed logging, GitHub Actions CI, and quality gates (`PestPHP`, `Larastan L6+`, `Laravel Pint`) are verified. Stage 5+ implementation remains locked pending explicit plan approval.
+> **Current Phase Lock:** **Stage 5 Complete ✅ — Ready for Stage 6 Approval** (`AGENTS.md`).  
+> Stage 5 Central & Tenant Platform/IAM modules, Filament v5 `/platform` & `/admin` panels, dual-plane Spatie RBAC (`PlatformRole`/`TenantRole`), SHA-256 hash-chained audit governance (`erp:audit-verify`), Maker-Checker engine, `BlindIndexService` & `PiiRevealService`, Break-Glass console, Sanctum API v1 + step-up 2FA, Webhook resolver, and `TEN-01`–`TEN-07` isolation tests are verified. Stage 6+ implementation remains locked pending explicit plan approval.
 
 ---
 
 ## Current Milestone Status
 
-- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0–4 Approved/Complete ✅ — `5 / 19`)
-- **Next Stage:** **Stage 5 (Core Platform, Security & Tamper-Evident Audit Governance)** *(awaiting plan approval)*
+- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0–5 Approved/Complete ✅ — `6 / 19`)
+- **Next Stage:** **Stage 6 (School & Configurable Academic Configuration)** *(awaiting plan approval)*
 - **Pilot Target:** 2,000 enrolled students per institution calibrated on baseline **2 vCPU / 8 GB RAM** VPS hardware
 
 ---
@@ -73,5 +73,6 @@ A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform 
 - [`docs/12-testing-strategy.md`](docs/12-testing-strategy.md) — Automated quality gates (PestPHP, Larastan L6+, Pint), cross-tenant isolation suite, Indian `TenantDemoSeeder` spec, and Stage 17 load/DR benchmarks
 - [`docs/13-deployment-guide.md`](docs/13-deployment-guide.md) — Windows local setup, safe Stage 4 Laravel 13 bootstrap procedure, Linux VPS (2 vCPU / 8 GB RAM) production setup, and backup/DR SOP
 
-### Latest Completed Milestone *(Stage 4 — Complete ✅)*
+### Latest Completed Milestones *(Stage 5 — Complete ✅)*
+- **Stage 5:** Central Control DB & Tenant schemas, `Platform` & `IAM` PSR-4 modules, isolated Filament v5 `/platform` (`erp_central_session`) & `/admin` (`erp_tenant_session`) panels with `CampusSwitcher`, dual-plane RBAC (`PlatformRole`/`TenantRole`), SHA-256 hash-chained audit logs (`erp:audit-verify`), Maker-Checker engine, `BlindIndexService`/`PiiRevealService`, Break-Glass token governance, Sanctum API v1 auth/2FA, Webhook tenant resolver, Stage 5 `TenantDemoSeeder`, and Pest `TEN-01`–`TEN-07` cross-tenant isolation suite.
 - **Stage 4:** Laravel 13 application foundation, `TENANCY_MODE=saas|standalone` configuration, CI/CD (`.github/workflows/ci.yml`), Resumable Tenant-wise Migration Runner (`erp:tenants-migrate`), `/api/health`, PII-scrubbed logging, and quality gates (`PestPHP`, `Larastan L6+`, `Laravel Pint`).

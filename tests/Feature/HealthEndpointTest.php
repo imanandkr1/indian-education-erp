@@ -9,13 +9,15 @@ declare(strict_types=1);
  *
  * Run: php artisan test --filter=HealthEndpointTest
  */
-it('returns a JSON response with the correct structure', function () {
+it('returns HTTP 200 ok with database and redis up when Redis is reachable', function () {
     $response = $this->getJson('/api/health');
 
-    // Allow 200 (all healthy) or 503 (degraded) — both are valid health check responses.
-    expect($response->status())->toBeIn([200, 503]);
-
-    $response->assertJsonStructure(['status', 'app', 'database', 'redis']);
+    $response->assertStatus(200)
+        ->assertJsonStructure(['status', 'app', 'database', 'redis'])
+        ->assertJsonPath('status', 'ok')
+        ->assertJsonPath('app', true)
+        ->assertJsonPath('database', true)
+        ->assertJsonPath('redis', true);
 });
 
 it('health response contains boolean values for each service check', function () {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Models\Central;
 
 use App\Support\Database\CentralConnection;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
@@ -86,5 +88,53 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'created_at',
             'updated_at',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Organisation, $this>
+     */
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class, 'organisation_id');
+    }
+
+    /**
+     * @return HasMany<TenantSubscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(TenantSubscription::class, 'tenant_id');
+    }
+
+    /**
+     * @return HasMany<TenantFeatureFlag, $this>
+     */
+    public function featureFlags(): HasMany
+    {
+        return $this->hasMany(TenantFeatureFlag::class, 'tenant_id');
+    }
+
+    /**
+     * @return HasMany<TenantWebhookRoute, $this>
+     */
+    public function webhookRoutes(): HasMany
+    {
+        return $this->hasMany(TenantWebhookRoute::class, 'tenant_id');
+    }
+
+    /**
+     * @return HasMany<CentralMessageCreditAllocation, $this>
+     */
+    public function creditAllocations(): HasMany
+    {
+        return $this->hasMany(CentralMessageCreditAllocation::class, 'tenant_id');
+    }
+
+    /**
+     * @return HasMany<TenantMigrationRun, $this>
+     */
+    public function migrationRuns(): HasMany
+    {
+        return $this->hasMany(TenantMigrationRun::class, 'tenant_id');
     }
 }

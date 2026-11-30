@@ -8,10 +8,9 @@
 
 ## 1. Current Phase Lock
 
-* **Completed Stage:** Stage 4 (Project Foundation, Laravel 13 Bootstrap, CI & Quality Gates)
-* **Next Pending Stage (Awaiting Explicit Human Approval):** Stage 5 (Core Platform, Security & Tamper-Evident Audit Governance)
-* **Allowed Actions Now:** Stage 4 verification/fixes only; inspect docs/code and prepare Stage 5 implementation plan when requested.
-* **Strictly Forbidden Until Explicit Stage 5 Approval:** Building Stage 5+ features (Organisation/Institution/Campus CRUD UI, 2FA UI, Maker-Checker engine, full RBAC matrix seeder, hash-chained audit logs) or Stage 6+ school modules.
+* **Active Stage:** Stage 5 Complete ✅ — Awaiting Explicit Stage 6 Approval
+* **Allowed Actions Now:** Planning or Stage 6 approval/preparation only (no Stage 6+ code or schema changes until explicit plan approval).
+* **Strictly Forbidden Until Explicit Stage 6+ Approval:** Building Stage 6+ school/college modules (`boards`, `academic_sessions`, `academic_units`, `sections`, `subjects`, `grading_scales`, admissions, students, staff, timetables, attendance, fees/ledgers, LMS, exams) or installing prohibited packages.
 
 ---
 
