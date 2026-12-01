@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\HealthController;
+use App\Modules\Academic\Http\Controllers\Api\V1\AcademicCalendarController;
 use App\Modules\IAM\Http\Controllers\Api\V1\AuthController;
 use App\Modules\IAM\Http\Controllers\Api\V1\WebhookReceiverController;
 use App\Support\Tenancy\Middleware\InitializeTenancyForMode;
@@ -40,6 +41,11 @@ Route::prefix('v1')
                 Route::post('/refresh', [AuthController::class, 'refresh'])->name('api.v1.auth.refresh');
                 Route::post('/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
             });
+        });
+
+        Route::middleware(['auth:sanctum', 'throttle:erp-api'])->group(function (): void {
+            Route::get('/calendar/events', [AcademicCalendarController::class, 'index'])
+                ->name('api.v1.calendar.events');
         });
     });
 

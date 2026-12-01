@@ -8,9 +8,9 @@
 
 ## 1. Current Phase Lock
 
-* **Active Stage:** Stage 5 Complete ✅ — Awaiting Explicit Stage 6 Approval
-* **Allowed Actions Now:** Planning or Stage 6 approval/preparation only (no Stage 6+ code or schema changes until explicit plan approval).
-* **Strictly Forbidden Until Explicit Stage 6+ Approval:** Building Stage 6+ school/college modules (`boards`, `academic_sessions`, `academic_units`, `sections`, `subjects`, `grading_scales`, admissions, students, staff, timetables, attendance, fees/ledgers, LMS, exams) or installing prohibited packages.
+* **Active Stage:** Stage 6 Complete ✅ — Awaiting Explicit Stage 7 Approval
+* **Allowed Actions Now:** Planning or Stage 7 approval/preparation only (no Stage 7+ code or schema changes until explicit plan approval).
+* **Strictly Forbidden Until Explicit Stage 7+ Approval:** Building Stage 7+ school/college modules (`admission_*`, `students`, `student_enrollments`, `subject_enrollments`, `guardians`, `staff_members`, `timetables`, `attendance`, `fees/ledgers`, LMS, exams, certificates) or installing prohibited packages.
 
 ---
 

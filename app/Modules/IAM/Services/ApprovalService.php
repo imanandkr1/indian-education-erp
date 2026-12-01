@@ -42,6 +42,36 @@ class ApprovalService
     }
 
     /**
+     * Cross-module entry point avoiding direct User model imports inside sibling PSR-4 modules.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function submitByUserId(
+        int $makerUserId,
+        string $approvableType,
+        int $approvableId,
+        string $actionType,
+        array $payload,
+        string $makerReason,
+        ?int $campusId = null,
+    ): int {
+        /** @var User $maker */
+        $maker = User::query()->findOrFail($makerUserId);
+
+        $request = $this->submit(
+            maker: $maker,
+            approvableType: $approvableType,
+            approvableId: $approvableId,
+            actionType: $actionType,
+            payload: $payload,
+            makerReason: $makerReason,
+            campusId: $campusId,
+        );
+
+        return (int) $request->id;
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      */
     public function submit(

@@ -29,4 +29,12 @@ class CampusQueryService
             ->orderBy('id')
             ->first();
     }
+
+    public function isActiveCampus(int $campusId): bool
+    {
+        return Campus::query()
+            ->where('id', $campusId)
+            ->where('is_active', true)
+            ->exists();
+    }
 }

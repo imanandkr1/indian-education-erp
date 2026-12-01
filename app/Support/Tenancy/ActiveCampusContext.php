@@ -6,6 +6,7 @@ namespace App\Support\Tenancy;
 
 use App\Modules\IAM\Models\Tenant\User;
 use App\Modules\Platform\Models\Tenant\Campus;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Manages the currently selected Campus (`campus_id`) in the authenticated
@@ -84,5 +85,27 @@ class ActiveCampusContext
         }
 
         return $user->campuses()->where('campuses.id', $campusId)->exists();
+    }
+
+    /**
+     * @return Collection<int, Campus>
+     */
+    public function accessibleCampuses(?User $user = null): Collection
+    {
+        $query = Campus::query()
+            ->where('is_active', true)
+            ->orderByDesc('is_primary')
+            ->orderBy('name');
+
+        if (!$user || $user->hasAnyRole(['organisation_admin', 'school_admin', 'principal'])) {
+            return $query->get();
+        }
+
+        $assignedIds = $user->campuses()->pluck('campuses.id')->all();
+        if ($user->default_campus_id) {
+            $assignedIds[] = (int) $user->default_campus_id;
+        }
+
+        return $query->whereIn('id', array_values(array_unique($assignedIds)))->get();
     }
 }

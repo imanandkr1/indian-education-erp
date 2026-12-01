@@ -3,15 +3,15 @@
 A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform for **Indian K–12 Schools (Release 1 MVP)** and **Colleges & Universities (Release 3)**—built on one unified codebase supporting both multi-tenant SaaS and dedicated standalone deployments (`TENANCY_MODE=saas|standalone`).
 
 > [!IMPORTANT]
-> **Current Phase Lock:** **Stage 5 Complete ✅ — Ready for Stage 6 Approval** (`AGENTS.md`).  
-> Stage 5 Central & Tenant Platform/IAM modules, Filament v5 `/platform` & `/admin` panels, dual-plane Spatie RBAC (`PlatformRole`/`TenantRole`), SHA-256 hash-chained audit governance (`erp:audit-verify`), Maker-Checker engine, `BlindIndexService` & `PiiRevealService`, Break-Glass console, Sanctum API v1 + step-up 2FA, Webhook resolver, and `TEN-01`–`TEN-07` isolation tests are verified. Stage 6+ implementation remains locked pending explicit plan approval.
+> **Current Phase Lock:** **Stage 6 Complete ✅ — Ready for Stage 7 Approval** (`AGENTS.md`).  
+> Stage 6 `app/Modules/Academic/` PSR-4 module (`Board`, `AcademicSession`, `Term`, `AcademicUnit`, `Section`, `Subject`, `SubjectGroup`, `GradingScale`, `PromotionRule`, `AcademicCalendarEvent`, `AcademicPeriodLock`), Filament v5 `/admin` Academic Setup resources scoped via `ActiveCampusContext`, Maker-Checker period unlock (`UnlockAcademicPeriodApprovalHandler`), `GET /api/v1/calendar/events`, and Stage 6 `TenantDemoSeeder` (idempotent CBSE school config) are verified. Stage 7+ implementation remains locked pending explicit plan approval.
 
 ---
 
 ## Current Milestone Status
 
-- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0–5 Approved/Complete ✅ — `6 / 19`)
-- **Next Stage:** **Stage 6 (School & Configurable Academic Configuration)** *(awaiting plan approval)*
+- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0–6 Approved/Complete ✅ — `7 / 19`)
+- **Next Stage:** **Stage 7 (Student, Parent, Staff & Lifecycle Management)** *(awaiting plan approval)*
 - **Pilot Target:** 2,000 enrolled students per institution calibrated on baseline **2 vCPU / 8 GB RAM** VPS hardware
 
 ---
@@ -73,6 +73,7 @@ A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform 
 - [`docs/12-testing-strategy.md`](docs/12-testing-strategy.md) — Automated quality gates (PestPHP, Larastan L6+, Pint), cross-tenant isolation suite, Indian `TenantDemoSeeder` spec, and Stage 17 load/DR benchmarks
 - [`docs/13-deployment-guide.md`](docs/13-deployment-guide.md) — Windows local setup, safe Stage 4 Laravel 13 bootstrap procedure, Linux VPS (2 vCPU / 8 GB RAM) production setup, and backup/DR SOP
 
-### Latest Completed Milestones *(Stage 5 — Complete ✅)*
+### Latest Completed Milestones *(Stage 6 — Complete ✅)*
+- **Stage 6:** `Academic` PSR-4 module (`boards`, `academic_sessions`, `terms`, `academic_units`, `sections`, `subjects`, `subject_groups`, `subject_group_items`, `grading_scales`, `grading_scale_bands`, `promotion_rules`, `academic_calendar_events`, `academic_period_locks`), zero-float `GradingScaleService`, acyclic `AcademicUnit` DAG check, duplicate-lock & Maker-Checker unlock integration, 10 Filament v5 `/admin` Academic Setup resources with `ActiveCampusContext` scoping, read-only `GET /api/v1/calendar/events`, idempotent Stage 6 `TenantDemoSeeder`, and Academic PestPHP suites.
 - **Stage 5:** Central Control DB & Tenant schemas, `Platform` & `IAM` PSR-4 modules, isolated Filament v5 `/platform` (`erp_central_session`) & `/admin` (`erp_tenant_session`) panels with `CampusSwitcher`, dual-plane RBAC (`PlatformRole`/`TenantRole`), SHA-256 hash-chained audit logs (`erp:audit-verify`), Maker-Checker engine, `BlindIndexService`/`PiiRevealService`, Break-Glass token governance, Sanctum API v1 auth/2FA, Webhook tenant resolver, Stage 5 `TenantDemoSeeder`, and Pest `TEN-01`–`TEN-07` cross-tenant isolation suite.
 - **Stage 4:** Laravel 13 application foundation, `TENANCY_MODE=saas|standalone` configuration, CI/CD (`.github/workflows/ci.yml`), Resumable Tenant-wise Migration Runner (`erp:tenants-migrate`), `/api/health`, PII-scrubbed logging, and quality gates (`PestPHP`, `Larastan L6+`, `Laravel Pint`).

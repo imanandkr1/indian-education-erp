@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Academic\Providers\AcademicServiceProvider;
 use App\Modules\IAM\Providers\IamServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -14,6 +15,7 @@ return [
     TenancyServiceProvider::class,
     PlatformServiceProvider::class,
     IamServiceProvider::class,
+    AcademicServiceProvider::class,
     SuperAdminPanelProvider::class,
     TenantAdminPanelProvider::class,
 ];

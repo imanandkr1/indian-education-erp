@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Academic\Models\Tenant\AcademicCalendarEvent;
+use App\Modules\Academic\Models\Tenant\AcademicPeriodLock;
+use App\Modules\Academic\Models\Tenant\AcademicSession;
+use App\Modules\Academic\Models\Tenant\AcademicUnit;
+use App\Modules\Academic\Models\Tenant\Board;
+use App\Modules\Academic\Models\Tenant\GradingScale;
+use App\Modules\Academic\Models\Tenant\GradingScaleBand;
+use App\Modules\Academic\Models\Tenant\PromotionRule;
+use App\Modules\Academic\Models\Tenant\Section;
+use App\Modules\Academic\Models\Tenant\Subject;
+use App\Modules\Academic\Models\Tenant\SubjectGroup;
+use App\Modules\Academic\Models\Tenant\Term;
+use App\Modules\Platform\Models\Central\Tenant;
+use Database\Seeders\TenantDemoSeeder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Stage 6 TenantDemoSeeder Idempotency & Realistic Indian Data Tests.
+ *
+ * Run: php artisan test --filter=TenantDemoSeederIdempotencyTest
+ */
+function demoSeederCleanupTestingState(): void
+{
+    if (tenancy()->initialized) {
+        tenancy()->end();
+    }
+
+    $tenantIds = DB::connection('central')->table('tenants')->where('slug', 'vidya-bharati')->pluck('id')->all();
+    if ($tenantIds !== []) {
+        DB::connection('central')->table('tenant_feature_flags')->whereIn('tenant_id', $tenantIds)->delete();
+        DB::connection('central')->table('tenant_migration_runs')->whereIn('tenant_id', $tenantIds)->delete();
+        DB::connection('central')->table('domains')->whereIn('tenant_id', $tenantIds)->delete();
+        DB::connection('central')->table('tenants')->whereIn('id', $tenantIds)->delete();
+    }
+
+    DB::connection('central')->table('organisations')->where('code', 'VIDYA')->delete();
+    DB::connection('central')->table('subscription_plans')->where('code', 'PILOT-2000')->delete();
+    DB::connection('central')->table('platform_users')->where('email', 'superadmin@erp.test')->delete();
+
+    $host = (string) config('database.connections.central.host', '127.0.0.1');
+    $port = (string) config('database.connections.central.port', '3306');
+    $user = (string) config('database.connections.central.username', 'erp_local');
+    $pass = (string) config('database.connections.central.password', '');
+    $pdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo->exec('DROP DATABASE IF EXISTS `erp_testing_vidya_bharati`');
+}
+
+describe('TenantDemoSeeder Stage 6 Idempotency', function () {
+
+    it('seeds Vidya Bharati Stage 6 CBSE academic structure and remains 100% idempotent on repeat runs', function () {
+        demoSeederCleanupTestingState();
+
+        $seeder = new TenantDemoSeeder;
+
+        try {
+            $seeder->run();
+            $seeder->run();
+
+            /** @var Tenant $tenant */
+            $tenant = Tenant::on('central')->where('slug', 'vidya-bharati')->firstOrFail();
+            tenancy()->initialize($tenant);
+
+            expect(Board::query()->count())->toBe(2);
+            expect(AcademicSession::query()->count())->toBe(2);
+            expect(AcademicSession::query()->where('is_current', true)->value('session_code'))->toBe('2026-27');
+            expect(Term::query()->count())->toBe(2);
+            expect(AcademicUnit::query()->count())->toBe(15); // Nursery..Class 12
+            expect(Section::query()->count())->toBe(30); // 15 units * 2 sections across JUNIOR & MAIN
+            expect(Subject::query()->count())->toBe(13);
+            expect(SubjectGroup::query()->count())->toBe(4);
+            expect(GradingScale::query()->count())->toBe(1);
+            expect(GradingScaleBand::query()->count())->toBe(9);
+            expect(PromotionRule::query()->count())->toBe(15);
+            expect(AcademicCalendarEvent::query()->count())->toBe(7);
+            expect(AcademicPeriodLock::query()->count())->toBe(1);
+
+            tenancy()->end();
+        } finally {
+            demoSeederCleanupTestingState();
+        }
+    });
+});
