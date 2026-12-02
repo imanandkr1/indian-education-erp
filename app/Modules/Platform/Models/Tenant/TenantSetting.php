@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * TenantSetting (Tenant DB model — institution/campus scoped configuration).
+ *
+ * @property int $id
+ * @property int|null $campus_id
+ * @property string $setting_group
+ * @property string $setting_key
+ * @property array<string, mixed>|null $setting_value_json
+ * @property bool $is_encrypted
  */
 class TenantSetting extends TenantModel
 {

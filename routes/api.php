@@ -7,6 +7,8 @@ use App\Modules\Academic\Http\Controllers\Api\V1\AcademicCalendarController;
 use App\Modules\IAM\Http\Controllers\Api\V1\AuthController;
 use App\Modules\IAM\Http\Controllers\Api\V1\WebhookReceiverController;
 use App\Modules\Student\Http\Controllers\Api\V1\GuardianPortalController;
+use App\Modules\TimetableAttendance\Http\Controllers\Api\V1\OfflineAttendanceController;
+use App\Modules\TimetableAttendance\Http\Controllers\Api\V1\TimetableController;
 use App\Support\Tenancy\Middleware\InitializeTenancyForMode;
 use App\Support\Tenancy\Middleware\WebhookTenantResolverMiddleware;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +58,24 @@ Route::prefix('v1')
 
             Route::put('/consents', [GuardianPortalController::class, 'consentsUpdate'])
                 ->name('api.v1.consents.update');
+
+            Route::get('/timetable/my-schedule', [TimetableController::class, 'mySchedule'])
+                ->name('api.v1.timetable.my-schedule');
+
+            Route::get('/timetable/child/{student_id}', [TimetableController::class, 'childSchedule'])
+                ->name('api.v1.timetable.child');
+
+            Route::get('/attendance/offline-roster', [OfflineAttendanceController::class, 'offlineRoster'])
+                ->name('api.v1.attendance.offline-roster');
+
+            Route::post('/attendance/offline-sync', [OfflineAttendanceController::class, 'offlineSync'])
+                ->name('api.v1.attendance.offline-sync');
+
+            Route::post('/attendance/post-lock-requests', [OfflineAttendanceController::class, 'submitPostLockRequest'])
+                ->name('api.v1.attendance.post-lock-requests');
+
+            Route::get('/attendance/child/{student_id}', [OfflineAttendanceController::class, 'childAttendance'])
+                ->name('api.v1.attendance.child');
         });
     });
 

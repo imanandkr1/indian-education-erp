@@ -137,4 +137,123 @@ class AcademicLookupService
 
         return $row ? ['id' => (int) $row->id, 'name' => $row->name] : null;
     }
+
+    public function isSubjectActive(int $subjectId): bool
+    {
+        return Subject::query()->whereKey($subjectId)->where('is_active', true)->exists();
+    }
+
+    /**
+     * @return array{
+     *     id: int,
+     *     campus_id: int,
+     *     academic_session_id: int,
+     *     academic_unit_id: int,
+     *     academic_unit_name: string,
+     *     name: string,
+     *     label: string,
+     *     class_teacher_staff_id: int|null
+     * }|null
+     */
+    public function findSectionWithUnit(int $sectionId): ?array
+    {
+        $section = Section::query()->with('academicUnit')->find($sectionId);
+        if (!$section instanceof Section) {
+            return null;
+        }
+
+        $unitName = $section->academicUnit !== null ? $section->academicUnit->name : '';
+
+        return [
+            'id' => (int) $section->id,
+            'campus_id' => (int) $section->campus_id,
+            'academic_session_id' => (int) $section->academic_session_id,
+            'academic_unit_id' => (int) $section->academic_unit_id,
+            'academic_unit_name' => $unitName,
+            'name' => $section->name,
+            'label' => trim("{$unitName} - {$section->name}"),
+            'class_teacher_staff_id' => $section->class_teacher_staff_id !== null ? (int) $section->class_teacher_staff_id : null,
+        ];
+    }
+
+    /**
+     * @return list<array{
+     *     id: int,
+     *     campus_id: int,
+     *     academic_session_id: int,
+     *     academic_unit_id: int,
+     *     academic_unit_name: string,
+     *     name: string,
+     *     label: string,
+     *     class_teacher_staff_id: int|null
+     * }>
+     */
+    public function activeSectionsForCampusAndSession(int $campusId, int $sessionId): array
+    {
+        return Section::query()
+            ->with('academicUnit')
+            ->where('campus_id', $campusId)
+            ->where('academic_session_id', $sessionId)
+            ->where('is_active', true)
+            ->orderBy('academic_unit_id')
+            ->orderBy('name')
+            ->get()
+            ->map(static function (Section $section): array {
+                $unitName = $section->academicUnit !== null ? $section->academicUnit->name : '';
+
+                return [
+                    'id' => (int) $section->id,
+                    'campus_id' => (int) $section->campus_id,
+                    'academic_session_id' => (int) $section->academic_session_id,
+                    'academic_unit_id' => (int) $section->academic_unit_id,
+                    'academic_unit_name' => $unitName,
+                    'name' => $section->name,
+                    'label' => trim("{$unitName} - {$section->name}"),
+                    'class_teacher_staff_id' => $section->class_teacher_staff_id !== null ? (int) $section->class_teacher_staff_id : null,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function sectionIdsForClassTeacherStaff(int $staffMemberId, ?int $sessionId = null): array
+    {
+        return Section::query()
+            ->where('class_teacher_staff_id', $staffMemberId)
+            ->when($sessionId !== null, static fn ($q) => $q->where('academic_session_id', $sessionId))
+            ->where('is_active', true)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, int> Map of section_id => academic_unit_id
+     */
+    public function sectionUnitMapForSession(int $sessionId): array
+    {
+        return Section::query()
+            ->where('academic_session_id', $sessionId)
+            ->pluck('academic_unit_id', 'id')
+            ->map(static fn ($unitId): int => (int) $unitId)
+            ->all();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function sessionIdsContainingDate(string $date): array
+    {
+        return AcademicSession::query()
+            ->whereDate('starts_on', '<=', $date)
+            ->whereDate('ends_on', '>=', $date)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
 }

@@ -291,7 +291,7 @@ INDIAN-EDUCATION-ERP/
 
 ---
 
-## 6. Master Progress Tracker (8 / 19)
+## 6. Master Progress Tracker (9 / 19)
 
 * [x] **Stage 0** — Product Discovery, Naming Glossary & Concurrency SLAs
 * [x] **Stage 1** — School PRD, Exception Workflows, Privacy Rules & College Compatibility
@@ -301,7 +301,7 @@ INDIAN-EDUCATION-ERP/
 * [x] **Stage 5** — Core Platform, Tenancy, RBAC, Maker-Checker & Tamper-Evident Audit Logs
 * [x] **Stage 6** — School & Configurable Academic Configuration
 * [x] **Stage 7** — Student, Parent, Staff, Secure Importer, Certificates & Session Rollover
-* [ ] **Stage 8** — Timetable, Configurable Substitute Allocator & Resilient Offline Attendance
+* [x] **Stage 8** — Timetable, Configurable Substitute Allocator & Resilient Offline Attendance
 * [ ] **Stage 9** — Double-Entry Fees, Reconciliation & Exception Resolution Engine
 * [ ] **Stage 10** — Homework & Secure Tenant-Isolated LMS
 * [ ] **Stage 11** — Configurable Examinations & Chunked Batch PDF Engine

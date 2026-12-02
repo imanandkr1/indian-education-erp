@@ -28,6 +28,7 @@ use App\Modules\Platform\Models\Central\SubscriptionPlan;
 use App\Modules\Platform\Models\Central\Tenant;
 use App\Modules\Platform\Models\Tenant\Campus;
 use App\Modules\Platform\Models\Tenant\Institution;
+use App\Modules\Platform\Services\TenantSettingService;
 use App\Modules\Staff\Models\Tenant\StaffDepartment;
 use App\Modules\Staff\Models\Tenant\StaffMember;
 use App\Modules\Staff\Models\Tenant\StaffQualification;
@@ -43,6 +44,16 @@ use App\Modules\Student\Models\Tenant\CertificateTemplate;
 use App\Modules\Student\Models\Tenant\Guardian;
 use App\Modules\Student\Models\Tenant\Student;
 use App\Modules\Student\Models\Tenant\StudentEnrollment;
+use App\Modules\TimetableAttendance\Actions\AssignSubstituteAction;
+use App\Modules\TimetableAttendance\Actions\DecideStaffLeaveAction;
+use App\Modules\TimetableAttendance\Actions\MarkAttendanceAction;
+use App\Modules\TimetableAttendance\Actions\SubmitStaffLeaveAction;
+use App\Modules\TimetableAttendance\Models\Tenant\AttendanceSession;
+use App\Modules\TimetableAttendance\Models\Tenant\StaffAttendanceRecord;
+use App\Modules\TimetableAttendance\Models\Tenant\StaffLeaveRequest;
+use App\Modules\TimetableAttendance\Models\Tenant\SubstitutionAssignment;
+use App\Modules\TimetableAttendance\Models\Tenant\TimetableSlot;
+use App\Modules\TimetableAttendance\Services\TimetableService;
 use App\Support\Pdf\FakePdfRenderer;
 use App\Support\Pdf\PdfRendererInterface;
 use Illuminate\Database\Seeder;
@@ -169,12 +180,13 @@ class TenantDemoSeeder extends Seeder
 
             $this->seedStage6AcademicStructure($mainCampus, $juniorCampus, $principal);
             $this->seedStage7StaffAndStudents($mainCampus, $juniorCampus, $seededUsers);
+            $this->seedStage8TimetableAndAttendance($mainCampus, $juniorCampus, $seededUsers);
         } finally {
             tenancy()->end();
         }
 
         if ($this->command) {
-            $this->command->info('TenantDemoSeeder (Stages 5, 6 & 7): seeded Vidya Bharati Public School (MAIN & JUNIOR campuses, 9 RBAC accounts, Boards, Sessions 2025-26/2026-27, Nursery-Class 12, Sections, Subjects, SubjectGroups, CBSE 9-Point GradingScale, PromotionRules, Calendar & PeriodLock, 8 Staff + 4 Departments, 30 Students across sibling families, Bilingual Certificate Templates & Bonafide Issue).');
+            $this->command->info('TenantDemoSeeder (Stages 5, 6, 7 & 8): seeded Vidya Bharati Public School (MAIN & JUNIOR campuses, 9 RBAC accounts, Boards, Sessions 2025-26/2026-27, Nursery-Class 12, Sections, Subjects, SubjectGroups, CBSE 9-Point GradingScale, PromotionRules, Calendar & PeriodLock, 8 Staff + 4 Departments, 30 Students across sibling families, Bilingual Certificates, Configurable Bell Schedules & Substitute Rules, Clash-Free Timetable Slots, Approved Staff Leave & Substitution, Daily Student Attendance Registers).');
         }
     }
 
@@ -1069,6 +1081,304 @@ class TenantDemoSeeder extends Seeder
                 if ($originalPdfDriver !== 'fake' && empty(config('erp.browsershot.chrome_path'))) {
                     app()->forgetInstance(PdfRendererInterface::class);
                 }
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, User>  $seededUsers
+     */
+    private function seedStage8TimetableAndAttendance(Campus $mainCampus, Campus $juniorCampus, array $seededUsers): void
+    {
+        $principal = $seededUsers['principal'];
+        $coordinator = $seededUsers['academic_coordinator'];
+        $classTeacher = $seededUsers['class_teacher'];
+        $juniorTeacher = $seededUsers['subject_teacher'];
+
+        /** @var TenantSettingService $settingService */
+        $settingService = app(TenantSettingService::class);
+        $bellSchedulePayload = [
+            'shift_start' => '08:00',
+            'shift_end' => '14:00',
+            'periods' => [
+                ['period_number' => 1, 'label' => 'Period 1', 'starts_at' => '08:00', 'ends_at' => '08:40'],
+                ['period_number' => 2, 'label' => 'Period 2', 'starts_at' => '08:40', 'ends_at' => '09:20'],
+                ['period_number' => 3, 'label' => 'Period 3', 'starts_at' => '09:20', 'ends_at' => '10:00'],
+                ['period_number' => 4, 'label' => 'Period 4', 'starts_at' => '10:00', 'ends_at' => '10:40'],
+                ['period_number' => 5, 'label' => 'Period 5', 'starts_at' => '11:00', 'ends_at' => '11:40'],
+                ['period_number' => 6, 'label' => 'Period 6', 'starts_at' => '11:40', 'ends_at' => '12:20'],
+                ['period_number' => 7, 'label' => 'Period 7', 'starts_at' => '12:20', 'ends_at' => '13:00'],
+                ['period_number' => 8, 'label' => 'Period 8', 'starts_at' => '13:00', 'ends_at' => '13:40'],
+            ],
+        ];
+        $substitutionRulesPayload = [
+            'max_daily_substitutions' => 2,
+            'max_weekly_substitutions' => 6,
+            'morning_leave_cutoff' => '07:30',
+            'weight_same_subject' => 40,
+            'weight_same_unit' => 20,
+            'weight_low_daily_load' => 25,
+            'weight_low_weekly_load' => 15,
+        ];
+
+        foreach ([$mainCampus->id, $juniorCampus->id] as $cid) {
+            $settingService->putGroup(
+                campusId: $cid,
+                group: TenantSettingService::GROUP_TIMETABLE,
+                key: TenantSettingService::KEY_BELL_SCHEDULE,
+                value: $bellSchedulePayload,
+            );
+            $settingService->putGroup(
+                campusId: $cid,
+                group: TenantSettingService::GROUP_SUBSTITUTION,
+                key: TenantSettingService::KEY_RULES,
+                value: $substitutionRulesPayload,
+            );
+        }
+
+        /** @var AcademicSession $session26 */
+        $session26 = AcademicSession::query()->where('session_code', '2026-27')->firstOrFail();
+
+        $sectionFinder = static function (int $campusId, string $unitCode, string $sectionName) use ($session26): Section {
+            /** @var AcademicUnit $unit */
+            $unit = AcademicUnit::query()->where('code', $unitCode)->firstOrFail();
+
+            /** @var Section */
+            return Section::query()
+                ->where('campus_id', $campusId)
+                ->where('academic_session_id', $session26->id)
+                ->where('academic_unit_id', $unit->id)
+                ->where('name', $sectionName)
+                ->firstOrFail();
+        };
+
+        $sec9B = $sectionFinder($mainCampus->id, 'CLS-9', 'B');
+        $sec10A = $sectionFinder($mainCampus->id, 'CLS-10', 'A');
+        $sec11A = $sectionFinder($mainCampus->id, 'CLS-11', 'A');
+        $sec4A = $sectionFinder($juniorCampus->id, 'CLS-4', 'A');
+
+        /** @var array<string, Subject> $subjects */
+        $subjects = Subject::query()->whereIn('code', ['ENG', 'HIN', 'MATH', 'SCI', 'SST', 'PHY'])->get()->keyBy('code')->all();
+        /** @var array<string, StaffMember> $staff */
+        $staff = StaffMember::query()->whereIn('staff_code', [
+            'STF-2026-002',
+            'STF-2026-003',
+            'STF-2026-004',
+            'STF-2026-006',
+            'STF-2026-007',
+            'STF-2026-008',
+        ])->get()->keyBy('staff_code')->all();
+
+        // Clash-free Mon-Fri Periods 1..3 (zero section, room, or teacher time overlaps;
+        // Dr. Kavita Kulkarni STF-2026-006 is free during Period 1 to cover Suresh Verma STF-2026-007).
+        $periodTemplates = [
+            ['campus_id' => $mainCampus->id, 'section' => $sec9B, 'period' => 1, 'subj' => 'ENG', 'staff' => 'STF-2026-002', 'room' => 'M-201'],
+            ['campus_id' => $mainCampus->id, 'section' => $sec10A, 'period' => 1, 'subj' => 'MATH', 'staff' => 'STF-2026-007', 'room' => 'M-301'],
+            ['campus_id' => $mainCampus->id, 'section' => $sec11A, 'period' => 1, 'subj' => 'ENG', 'staff' => 'STF-2026-004', 'room' => 'M-401'],
+            ['campus_id' => $juniorCampus->id, 'section' => $sec4A, 'period' => 1, 'subj' => 'MATH', 'staff' => 'STF-2026-003', 'room' => 'J-104'],
+
+            ['campus_id' => $mainCampus->id, 'section' => $sec9B, 'period' => 2, 'subj' => 'MATH', 'staff' => 'STF-2026-007', 'room' => 'M-201'],
+            ['campus_id' => $mainCampus->id, 'section' => $sec10A, 'period' => 2, 'subj' => 'ENG', 'staff' => 'STF-2026-002', 'room' => 'M-301'],
+            ['campus_id' => $mainCampus->id, 'section' => $sec11A, 'period' => 2, 'subj' => 'PHY', 'staff' => 'STF-2026-006', 'room' => 'LAB-PHY'],
+            ['campus_id' => $juniorCampus->id, 'section' => $sec4A, 'period' => 2, 'subj' => 'ENG', 'staff' => 'STF-2026-008', 'room' => 'J-104'],
+
+            ['campus_id' => $mainCampus->id, 'section' => $sec9B, 'period' => 3, 'subj' => 'SCI', 'staff' => 'STF-2026-006', 'room' => 'M-201'],
+            ['campus_id' => $mainCampus->id, 'section' => $sec10A, 'period' => 3, 'subj' => 'SST', 'staff' => 'STF-2026-004', 'room' => 'M-301'],
+            ['campus_id' => $juniorCampus->id, 'section' => $sec4A, 'period' => 3, 'subj' => 'HIN', 'staff' => 'STF-2026-008', 'room' => 'J-104'],
+        ];
+
+        /** @var TimetableService $timetableService */
+        $timetableService = app(TimetableService::class);
+        $monCls10MathSlot = null;
+
+        for ($day = 1; $day <= 5; $day++) {
+            foreach ($periodTemplates as $tpl) {
+                /** @var TimetableSlot|null $existingSlot */
+                $existingSlot = TimetableSlot::query()
+                    ->where('academic_session_id', $session26->id)
+                    ->where('section_id', $tpl['section']->id)
+                    ->where('day_of_week', $day)
+                    ->where('period_number', $tpl['period'])
+                    ->first();
+
+                $slot = $existingSlot ?? $timetableService->saveSlot(
+                    attributes: [
+                        'campus_id' => $tpl['campus_id'],
+                        'academic_session_id' => (int) $session26->id,
+                        'section_id' => (int) $tpl['section']->id,
+                        'subject_id' => (int) $subjects[$tpl['subj']]->id,
+                        'staff_member_id' => (int) $staff[$tpl['staff']]->id,
+                        'day_of_week' => $day,
+                        'period_number' => $tpl['period'],
+                        'room_code' => $tpl['room'],
+                    ],
+                    existing: null,
+                    actorUserId: (int) $coordinator->id,
+                    actorRole: 'academic_coordinator',
+                );
+
+                if ($day === 1 && $tpl['section']->id === $sec10A->id && $tpl['period'] === 1) {
+                    $monCls10MathSlot = $slot;
+                }
+            }
+        }
+
+        // Deterministic Monday school date inside 2026-27 (2026-08-10 = ISO Day 1)
+        $demoDate = '2026-08-10';
+        $suresh = $staff['STF-2026-007'];
+        $kavita = $staff['STF-2026-006'];
+        $priya = $staff['STF-2026-002'];
+        $vikram = $staff['STF-2026-003'];
+
+        $leaveExists = StaffLeaveRequest::query()
+            ->where('staff_member_id', $suresh->id)
+            ->whereDate('starts_on', $demoDate)
+            ->whereDate('ends_on', $demoDate)
+            ->exists();
+
+        if (!$leaveExists) {
+            /** @var SubmitStaffLeaveAction $submitLeaveAction */
+            $submitLeaveAction = app(SubmitStaffLeaveAction::class);
+            $leaveRequest = $submitLeaveAction->execute(
+                staffMemberId: (int) $suresh->id,
+                leaveType: 'sick',
+                startsOn: $demoDate,
+                endsOn: $demoDate,
+                reason: 'Scheduled medical checkup',
+                requestedByUserId: (int) $coordinator->id,
+                actorRole: 'academic_coordinator',
+            );
+
+            /** @var DecideStaffLeaveAction $decideLeaveAction */
+            $decideLeaveAction = app(DecideStaffLeaveAction::class);
+            $decideLeaveAction->approve(
+                leaveRequest: $leaveRequest,
+                approverUserId: (int) $principal->id,
+                actorRole: 'principal',
+                notes: 'Approved; Dr. Kavita Kulkarni assigned Period 1 cover.',
+            );
+        }
+
+        /** @var MarkAttendanceAction $markAction */
+        $markAction = app(MarkAttendanceAction::class);
+        foreach ([
+            [$mainCampus->id, $priya->id, 'present'],
+            [$mainCampus->id, $kavita->id, 'present'],
+            [$juniorCampus->id, $vikram->id, 'present'],
+        ] as [$staffCampusId, $staffId, $staffStatus]) {
+            $staffAttExists = StaffAttendanceRecord::query()
+                ->where('staff_member_id', $staffId)
+                ->whereDate('attendance_date', $demoDate)
+                ->exists();
+
+            if (!$staffAttExists) {
+                $markAction->markStaffAttendance(
+                    campusId: $staffCampusId,
+                    staffMemberId: (int) $staffId,
+                    attendanceDate: $demoDate,
+                    status: $staffStatus,
+                    remarks: 'Demo register mark',
+                    actorUserId: (int) $principal->id,
+                    actorRole: 'principal',
+                );
+            }
+        }
+
+        if ($monCls10MathSlot !== null) {
+            $subExists = SubstitutionAssignment::query()
+                ->where('timetable_slot_id', $monCls10MathSlot->id)
+                ->whereDate('substitution_date', $demoDate)
+                ->whereIn('status', ['assigned', 'completed'])
+                ->exists();
+
+            if (!$subExists) {
+                /** @var AssignSubstituteAction $assignSubAction */
+                $assignSubAction = app(AssignSubstituteAction::class);
+                $assignSubAction->execute(
+                    slot: $monCls10MathSlot,
+                    substitutionDate: $demoDate,
+                    substituteStaffId: (int) $kavita->id,
+                    actorUserId: (int) $coordinator->id,
+                    actorRole: 'academic_coordinator',
+                );
+            }
+        }
+
+        // Seed 2 realistic Daily AttendanceSessions on 2026-08-10:
+        // 1) CLS-9 B (MAIN) — Finalized (Server-Wins demo ready)
+        // 2) CLS-4 A (JUNIOR) — Active (Unfinalized demo ready)
+        $cls9SessionExists = AttendanceSession::query()
+            ->where('section_id', $sec9B->id)
+            ->whereDate('attendance_date', $demoDate)
+            ->where('attendance_mode', 'daily')
+            ->exists();
+
+        if (!$cls9SessionExists) {
+            $cls9Enrollments = StudentEnrollment::query()
+                ->where('section_id', $sec9B->id)
+                ->where('academic_session_id', $session26->id)
+                ->where('enrollment_status', 'active')
+                ->orderBy('roll_number')
+                ->get();
+
+            $records9 = [];
+            foreach ($cls9Enrollments as $idx => $enr) {
+                $records9[] = [
+                    'student_enrollment_id' => (int) $enr->id,
+                    'status' => $idx === 0 ? 'present' : 'absent',
+                    'remarks' => $idx === 0 ? null : 'Parent informed leave',
+                ];
+            }
+
+            if ($records9 !== []) {
+                $markAction->markStudentRegister(
+                    campusId: $mainCampus->id,
+                    sectionId: (int) $sec9B->id,
+                    attendanceDate: $demoDate,
+                    attendanceMode: 'daily',
+                    timetableSlotId: null,
+                    records: $records9,
+                    actorUserId: (int) $classTeacher->id,
+                    actorRole: 'class_teacher',
+                    finalizeImmediately: true,
+                );
+            }
+        }
+
+        $cls4SessionExists = AttendanceSession::query()
+            ->where('section_id', $sec4A->id)
+            ->whereDate('attendance_date', $demoDate)
+            ->where('attendance_mode', 'daily')
+            ->exists();
+
+        if (!$cls4SessionExists) {
+            $cls4Enrollments = StudentEnrollment::query()
+                ->where('section_id', $sec4A->id)
+                ->where('academic_session_id', $session26->id)
+                ->where('enrollment_status', 'active')
+                ->orderBy('roll_number')
+                ->get();
+
+            $records4 = [];
+            foreach ($cls4Enrollments as $enr) {
+                $records4[] = [
+                    'student_enrollment_id' => (int) $enr->id,
+                    'status' => 'present',
+                ];
+            }
+
+            if ($records4 !== []) {
+                $markAction->markStudentRegister(
+                    campusId: $juniorCampus->id,
+                    sectionId: (int) $sec4A->id,
+                    attendanceDate: $demoDate,
+                    attendanceMode: 'daily',
+                    timetableSlotId: null,
+                    records: $records4,
+                    actorUserId: (int) $juniorTeacher->id,
+                    actorRole: 'subject_teacher',
+                    finalizeImmediately: false,
+                );
             }
         }
     }

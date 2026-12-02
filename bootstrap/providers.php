@@ -7,6 +7,7 @@ use App\Modules\IAM\Providers\IamServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
 use App\Modules\Staff\Providers\StaffServiceProvider;
 use App\Modules\Student\Providers\StudentServiceProvider;
+use App\Modules\TimetableAttendance\Providers\TimetableAttendanceServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\SuperAdminPanelProvider;
 use App\Providers\Filament\TenantAdminPanelProvider;
@@ -20,6 +21,7 @@ return [
     AcademicServiceProvider::class,
     StaffServiceProvider::class,
     StudentServiceProvider::class,
+    TimetableAttendanceServiceProvider::class,
     SuperAdminPanelProvider::class,
     TenantAdminPanelProvider::class,
 ];

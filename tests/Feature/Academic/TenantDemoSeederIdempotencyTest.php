@@ -15,6 +15,7 @@ use App\Modules\Academic\Models\Tenant\Subject;
 use App\Modules\Academic\Models\Tenant\SubjectGroup;
 use App\Modules\Academic\Models\Tenant\Term;
 use App\Modules\Platform\Models\Central\Tenant;
+use App\Modules\Platform\Models\Tenant\TenantSetting;
 use App\Modules\Staff\Models\Tenant\StaffDepartment;
 use App\Modules\Staff\Models\Tenant\StaffMember;
 use App\Modules\Student\Models\Tenant\AdmissionApplication;
@@ -24,6 +25,11 @@ use App\Modules\Student\Models\Tenant\CertificateTemplate;
 use App\Modules\Student\Models\Tenant\Guardian;
 use App\Modules\Student\Models\Tenant\Student;
 use App\Modules\Student\Models\Tenant\StudentEnrollment;
+use App\Modules\TimetableAttendance\Models\Tenant\AttendanceSession;
+use App\Modules\TimetableAttendance\Models\Tenant\StaffAttendanceRecord;
+use App\Modules\TimetableAttendance\Models\Tenant\StaffLeaveRequest;
+use App\Modules\TimetableAttendance\Models\Tenant\SubstitutionAssignment;
+use App\Modules\TimetableAttendance\Models\Tenant\TimetableSlot;
 use Database\Seeders\TenantDemoSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -102,6 +108,15 @@ describe('TenantDemoSeeder Stage 6 Idempotency', function () {
             expect(AdmissionEnquiry::query()->count())->toBe(1);
             expect(AdmissionApplication::query()->count())->toBe(1);
             expect(CertificateIssue::query()->count())->toBe(1);
+
+            // Stage 8 assertions (idempotent across double run)
+            expect(TenantSetting::query()->count())->toBe(4); // 2 campuses * (bell_schedule + substitution rules)
+            expect(TimetableSlot::query()->count())->toBe(55); // 5 days * 11 slots
+            expect(StaffLeaveRequest::query()->where('status', 'approved')->count())->toBe(1);
+            expect(StaffAttendanceRecord::query()->count())->toBe(4);
+            expect(SubstitutionAssignment::query()->where('status', 'assigned')->count())->toBe(1);
+            expect(AttendanceSession::query()->count())->toBe(2);
+            expect(AttendanceSession::query()->where('is_finalized', true)->count())->toBe(1);
 
             tenancy()->end();
         } finally {

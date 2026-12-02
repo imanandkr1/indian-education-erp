@@ -166,4 +166,123 @@ class StudentQueryService
 
         return $id !== null ? (int) $id : null;
     }
+
+    public function findStudentIdForUser(int $userId): ?int
+    {
+        $id = Student::query()->where('user_id', $userId)->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * Minimal non-PII roster strictly for Teacher Offline Attendance PWA.
+     * NEVER includes phone, email, address, APAAR, BPL, social_category, or fee fields.
+     *
+     * @param  list<int>  $sectionIds
+     * @return array<int, list<array{student_enrollment_id: int, student_id: int, roll_number: string|null, full_name: string}>>
+     */
+    public function minimalOfflineRosterBySection(array $sectionIds, int $sessionId): array
+    {
+        if ($sectionIds === []) {
+            return [];
+        }
+
+        $enrollments = StudentEnrollment::query()
+            ->with(['student:id,full_name'])
+            ->whereIn('section_id', $sectionIds)
+            ->where('academic_session_id', $sessionId)
+            ->where('enrollment_status', 'active')
+            ->whereHas('student')
+            ->orderByRaw('LPAD(COALESCE(roll_number, ""), 12, "0") ASC')
+            ->orderBy('id')
+            ->get();
+
+        $grouped = [];
+        foreach ($sectionIds as $sid) {
+            $grouped[(int) $sid] = [];
+        }
+
+        foreach ($enrollments as $enr) {
+            if ($enr->student === null) {
+                continue;
+            }
+
+            $grouped[(int) $enr->section_id][] = [
+                'student_enrollment_id' => (int) $enr->id,
+                'student_id' => (int) $enr->student_id,
+                'roll_number' => $enr->roll_number,
+                'full_name' => $enr->student->full_name,
+            ];
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function validActiveEnrollmentIdsForSection(int $sectionId, int $sessionId): array
+    {
+        return StudentEnrollment::query()
+            ->where('section_id', $sectionId)
+            ->where('academic_session_id', $sessionId)
+            ->where('enrollment_status', 'active')
+            ->whereHas('student')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{student_enrollment_id: int, student_id: int, campus_id: int, academic_session_id: int, academic_unit_id: int, section_id: int, roll_number: string|null, full_name: string}|null
+     */
+    public function findEnrollmentSummary(int $studentEnrollmentId): ?array
+    {
+        /** @var StudentEnrollment|null $enr */
+        $enr = StudentEnrollment::query()->with('student:id,full_name')->find($studentEnrollmentId);
+        if ($enr === null || $enr->student === null) {
+            return null;
+        }
+
+        return [
+            'student_enrollment_id' => (int) $enr->id,
+            'student_id' => (int) $enr->student_id,
+            'campus_id' => (int) $enr->campus_id,
+            'academic_session_id' => (int) $enr->academic_session_id,
+            'academic_unit_id' => (int) $enr->academic_unit_id,
+            'section_id' => (int) $enr->section_id,
+            'roll_number' => $enr->roll_number,
+            'full_name' => $enr->student->full_name,
+        ];
+    }
+
+    /**
+     * @return array{student_enrollment_id: int, campus_id: int, academic_session_id: int, academic_unit_id: int, section_id: int}|null
+     */
+    public function activeEnrollmentForStudent(int $studentId, ?int $sessionId = null): ?array
+    {
+        $resolvedSessionId = $sessionId ?? $this->academicLookupService->activeSessionId();
+        if ($resolvedSessionId === null) {
+            return null;
+        }
+
+        /** @var StudentEnrollment|null $enr */
+        $enr = StudentEnrollment::query()
+            ->where('student_id', $studentId)
+            ->where('academic_session_id', $resolvedSessionId)
+            ->first();
+
+        if ($enr === null) {
+            return null;
+        }
+
+        return [
+            'student_enrollment_id' => (int) $enr->id,
+            'campus_id' => (int) $enr->campus_id,
+            'academic_session_id' => (int) $enr->academic_session_id,
+            'academic_unit_id' => (int) $enr->academic_unit_id,
+            'section_id' => (int) $enr->section_id,
+        ];
+    }
 }

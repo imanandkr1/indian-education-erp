@@ -8,9 +8,9 @@
 
 ## 1. Current Phase Lock
 
-* **Active Stage:** Stage 7 Complete ✅ (`8 / 19`) — Awaiting Explicit Stage 8 Approval
-* **Allowed Actions Now:** Maintenance fixes strictly within completed Stages 4–7 (`Platform`, `IAM`, `Academic`, `Staff`, `Student`), or Stage 8 architecture/planning once requested.
-* **Strictly Forbidden Until Explicit Stage 8+ Approval:** Building Stage 8+ modules (`timetable_slots`, `substitution_assignments`, `attendance_*`, `fee_*`, `ledger_*`, LMS `homework_*`, `exams`, `marks_*`, `report_cards`, `circulars`, Transport/Hostel/Library) or installing `barryvdh/laravel-dompdf`, `nwidart/laravel-modules`, or Flux Pro.
+* **Active Stage:** Stage 8 Complete ✅ — Awaiting Explicit Stage 9 Approval (Timetable, Configurable Substitute Allocator & Resilient Offline Attendance)
+* **Allowed Actions Now:** Stage 8 verification, documentation updates, and approved maintenance only.
+* **Strictly Forbidden Until Explicit Stage 9+ Approval:** Building Stage 9+ modules (`fee_*`, `ledger_*`, LMS `homework_*`, `exams`, `marks_*`, `report_cards`, `circulars`, Transport/Hostel/Library) or installing `barryvdh/laravel-dompdf`, `nwidart/laravel-modules`, or Flux Pro.
 
 ---
 
