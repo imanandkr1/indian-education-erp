@@ -43,4 +43,20 @@ class SectionService
         /** @var Section */
         return Section::query()->create($attributes);
     }
+
+    public function assignClassTeacher(int $sectionId, ?int $staffMemberId): Section
+    {
+        /** @var Section $section */
+        $section = Section::query()->findOrFail($sectionId);
+
+        $this->lockService->assertPeriodUnlocked(
+            sessionId: (int) $section->academic_session_id,
+            scope: AcademicPeriodLock::SCOPE_SESSION_ALL,
+            campusId: (int) $section->campus_id,
+        );
+
+        $section->update(['class_teacher_staff_id' => $staffMemberId]);
+
+        return $section->refresh();
+    }
 }

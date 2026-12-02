@@ -27,11 +27,14 @@ use App\Modules\Academic\Policies\SubjectGroupPolicy;
 use App\Modules\Academic\Policies\SubjectPolicy;
 use App\Modules\Academic\Services\AcademicCalendarService;
 use App\Modules\Academic\Services\AcademicLockService;
+use App\Modules\Academic\Services\AcademicLookupService;
 use App\Modules\Academic\Services\AcademicSessionService;
 use App\Modules\Academic\Services\AcademicUnitService;
 use App\Modules\Academic\Services\GradingScaleService;
 use App\Modules\Academic\Services\PromotionRuleService;
 use App\Modules\Academic\Services\SectionService;
+use App\Modules\Academic\Services\SessionRolloverQueryService;
+use App\Modules\Academic\Services\SubjectAllocationService;
 use App\Modules\IAM\Services\ApprovalService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -47,6 +50,9 @@ class AcademicServiceProvider extends ServiceProvider
         $this->app->singleton(SectionService::class);
         $this->app->singleton(PromotionRuleService::class);
         $this->app->singleton(AcademicCalendarService::class);
+        $this->app->singleton(SubjectAllocationService::class);
+        $this->app->singleton(AcademicLookupService::class);
+        $this->app->singleton(SessionRolloverQueryService::class);
     }
 
     public function boot(ApprovalService $approvalService): void

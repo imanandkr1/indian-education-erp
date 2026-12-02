@@ -15,8 +15,18 @@ use App\Modules\Academic\Models\Tenant\Subject;
 use App\Modules\Academic\Models\Tenant\SubjectGroup;
 use App\Modules\Academic\Models\Tenant\Term;
 use App\Modules\Platform\Models\Central\Tenant;
+use App\Modules\Staff\Models\Tenant\StaffDepartment;
+use App\Modules\Staff\Models\Tenant\StaffMember;
+use App\Modules\Student\Models\Tenant\AdmissionApplication;
+use App\Modules\Student\Models\Tenant\AdmissionEnquiry;
+use App\Modules\Student\Models\Tenant\CertificateIssue;
+use App\Modules\Student\Models\Tenant\CertificateTemplate;
+use App\Modules\Student\Models\Tenant\Guardian;
+use App\Modules\Student\Models\Tenant\Student;
+use App\Modules\Student\Models\Tenant\StudentEnrollment;
 use Database\Seeders\TenantDemoSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Stage 6 TenantDemoSeeder Idempotency & Realistic Indian Data Tests.
@@ -57,6 +67,8 @@ describe('TenantDemoSeeder Stage 6 Idempotency', function () {
         $seeder = new TenantDemoSeeder;
 
         try {
+            Storage::fake('tenant_s3');
+
             $seeder->run();
             $seeder->run();
 
@@ -77,6 +89,19 @@ describe('TenantDemoSeeder Stage 6 Idempotency', function () {
             expect(PromotionRule::query()->count())->toBe(15);
             expect(AcademicCalendarEvent::query()->count())->toBe(7);
             expect(AcademicPeriodLock::query()->count())->toBe(1);
+
+            // Stage 7 assertions (idempotent across double run)
+            expect(StaffDepartment::query()->count())->toBe(4);
+            expect(StaffMember::query()->count())->toBe(8);
+            expect(Section::query()->whereNotNull('class_teacher_staff_id')->count())->toBe(3);
+            expect(CertificateTemplate::query()->count())->toBe(3);
+            expect(Student::query()->count())->toBe(30);
+            expect(StudentEnrollment::query()->count())->toBe(35); // 30 active (2026-27) + 5 promoted history (2025-26)
+            expect(Guardian::query()->count())->toBe(26); // 4 sibling families + 22 distinct
+            expect(Guardian::query()->where('primary_phone', '9811000008')->firstOrFail()->students()->count())->toBe(2);
+            expect(AdmissionEnquiry::query()->count())->toBe(1);
+            expect(AdmissionApplication::query()->count())->toBe(1);
+            expect(CertificateIssue::query()->count())->toBe(1);
 
             tenancy()->end();
         } finally {

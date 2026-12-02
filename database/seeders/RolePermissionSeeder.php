@@ -81,6 +81,7 @@ class RolePermissionSeeder extends Seeder
             'report_cards.generate',
             'circulars.view',
             'circulars.manage',
+            'consents.view',
         ],
         'principal' => [
             'institution.view',
@@ -122,6 +123,7 @@ class RolePermissionSeeder extends Seeder
             'report_cards.generate',
             'circulars.view',
             'circulars.manage',
+            'consents.view',
         ],
         'academic_coordinator' => [
             'institution.view',

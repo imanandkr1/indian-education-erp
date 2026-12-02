@@ -12,7 +12,9 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
+use League\Flysystem\AwsS3V3\PortableVisibilityConverter;
 use Stancl\JobPipeline\JobPipeline;
 use Stancl\Tenancy\Events;
 use Stancl\Tenancy\Jobs;
@@ -75,6 +77,22 @@ class TenancyServiceProvider extends ServiceProvider
             Events\TenancyBootstrapped::class => [
                 function (Events\TenancyBootstrapped $event): void {
                     app(RbacContextSwitcher::class)->switchToTenant((string) $event->tenancy->tenant->getTenantKey());
+
+                    if (
+                        !app()->runningUnitTests()
+                        && config('filesystems.disks.tenant_s3.driver') === 's3'
+                        && (
+                            !class_exists(PortableVisibilityConverter::class)
+                            || empty(config('filesystems.disks.tenant_s3.bucket'))
+                        )
+                    ) {
+                        Storage::set('tenant_s3', Storage::build([
+                            'driver' => 'local',
+                            'root' => storage_path('app/private/'.ltrim((string) config('filesystems.disks.tenant_s3.root'), '/')),
+                            'visibility' => 'private',
+                            'throw' => true,
+                        ]));
+                    }
                 },
             ],
             Events\RevertingToCentralContext::class => [],

@@ -76,7 +76,7 @@ class ActiveCampusContext
         }
 
         // Organisation Admin / School Admin / Principal can switch across all active institution campuses.
-        if ($user->hasAnyRole(['organisation_admin', 'school_admin', 'principal'])) {
+        if ($this->isMultiCampusScope($user)) {
             return true;
         }
 
@@ -85,6 +85,11 @@ class ActiveCampusContext
         }
 
         return $user->campuses()->where('campuses.id', $campusId)->exists();
+    }
+
+    public function isMultiCampusScope(?User $user = null): bool
+    {
+        return $user === null || $user->hasAnyRole(['organisation_admin', 'school_admin', 'principal']);
     }
 
     /**
@@ -97,7 +102,7 @@ class ActiveCampusContext
             ->orderByDesc('is_primary')
             ->orderBy('name');
 
-        if (!$user || $user->hasAnyRole(['organisation_admin', 'school_admin', 'principal'])) {
+        if ($this->isMultiCampusScope($user)) {
             return $query->get();
         }
 

@@ -12,7 +12,9 @@
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "4.*",
+        "openspout/openspout": "^4.23",
         "predis/predis": "^3.8",
+        "spatie/browsershot": "^5.0",
         "spatie/laravel-model-states": "^2.14",
         "spatie/laravel-permission": "^8.5",
         "stancl/tenancy": "3.*"

@@ -3,15 +3,15 @@
 A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform for **Indian K–12 Schools (Release 1 MVP)** and **Colleges & Universities (Release 3)**—built on one unified codebase supporting both multi-tenant SaaS and dedicated standalone deployments (`TENANCY_MODE=saas|standalone`).
 
 > [!IMPORTANT]
-> **Current Phase Lock:** **Stage 6 Complete ✅ — Ready for Stage 7 Approval** (`AGENTS.md`).  
-> Stage 6 `app/Modules/Academic/` PSR-4 module (`Board`, `AcademicSession`, `Term`, `AcademicUnit`, `Section`, `Subject`, `SubjectGroup`, `GradingScale`, `PromotionRule`, `AcademicCalendarEvent`, `AcademicPeriodLock`), Filament v5 `/admin` Academic Setup resources scoped via `ActiveCampusContext`, Maker-Checker period unlock (`UnlockAcademicPeriodApprovalHandler`), `GET /api/v1/calendar/events`, and Stage 6 `TenantDemoSeeder` (idempotent CBSE school config) are verified. Stage 7+ implementation remains locked pending explicit plan approval.
+> **Current Phase Lock:** **Stage 7 Complete ✅ — Ready for Stage 8 Approval** (`AGENTS.md`).  
+> Stage 7 `app/Modules/Staff/` (`StaffDepartment`, `StaffMember`, `StaffQualification`, `StaffSubjectAllocation`) & `app/Modules/Student/` (`AdmissionEnquiry`, `AdmissionApplication`, `Student`, `StudentEnrollment`, `SubjectEnrollment` with MySQL `term_scope_id`, `Guardian`, `guardian_student`, `StudentDocument`, `CertificateTemplate`, `CertificateIssue`, `SessionRolloverBatch`, `StudentImportBatch`), Headless Chromium `PdfRendererInterface` with XSS/SSRF hardening, OpenSpout chunked Excel/CSV importer, Filament v5 `/admin` resources & pages scoped via `ActiveCampusContext`, `/api/v1/guardian/children` & `/api/v1/consents`, and Stage 7 `TenantDemoSeeder` (8 Staff, 30 Students across sibling families) are verified. Stage 8+ implementation remains locked pending explicit plan approval.
 
 ---
 
 ## Current Milestone Status
 
-- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0–6 Approved/Complete ✅ — `7 / 19`)
-- **Next Stage:** **Stage 7 (Student, Parent, Staff & Lifecycle Management)** *(awaiting plan approval)*
+- **Active Roadmap Baseline:** [`docs/14-development-roadmap-v1.2.md`](docs/14-development-roadmap-v1.2.md) (Stages 0–7 Approved/Complete ✅ — `8 / 19`)
+- **Next Stage:** **Stage 8 (Timetable, Configurable Substitute Allocator & Resilient Offline Attendance)** *(awaiting plan approval)*
 - **Pilot Target:** 2,000 enrolled students per institution calibrated on baseline **2 vCPU / 8 GB RAM** VPS hardware
 
 ---
@@ -73,7 +73,8 @@ A commercial-grade, audit-ready, tamper-evident, and privacy-first ERP platform 
 - [`docs/12-testing-strategy.md`](docs/12-testing-strategy.md) — Automated quality gates (PestPHP, Larastan L6+, Pint), cross-tenant isolation suite, Indian `TenantDemoSeeder` spec, and Stage 17 load/DR benchmarks
 - [`docs/13-deployment-guide.md`](docs/13-deployment-guide.md) — Windows local setup, safe Stage 4 Laravel 13 bootstrap procedure, Linux VPS (2 vCPU / 8 GB RAM) production setup, and backup/DR SOP
 
-### Latest Completed Milestones *(Stage 6 — Complete ✅)*
+### Latest Completed Milestones *(Stage 7 — Complete ✅)*
+- **Stage 7:** `Staff` & `Student` PSR-4 modules (`staff_departments`, `staff_members` with `EncryptedPaisaCast` salaries & PAN blind index, `staff_qualifications`, `staff_subject_allocations`, `admission_enquiries`, `admission_applications`, `students` via `spatie/laravel-model-states`, `student_enrollments`, `subject_enrollments` with `term_scope_id`, `guardians`, `guardian_student`, `student_documents`, `certificate_templates`, `certificate_issues`, `session_rollover_batches`, `student_import_batches`, `student_import_row_errors`, plus deferred FKs), `PdfRendererInterface` (`BrowsershotPdfRenderer` + `FakePdfRenderer`), OpenSpout `.xlsx`/`.csv` chunked `Bus::batch` importer, idempotent Session Rollover, Filament v5 `/admin` Staff/Admissions/Students/Import/Rollover UI, Guardian Portal `/api/v1/guardian/children` & `/api/v1/consents`, realistic Indian Stage 7 `TenantDemoSeeder`, and PestPHP suites.
 - **Stage 6:** `Academic` PSR-4 module (`boards`, `academic_sessions`, `terms`, `academic_units`, `sections`, `subjects`, `subject_groups`, `subject_group_items`, `grading_scales`, `grading_scale_bands`, `promotion_rules`, `academic_calendar_events`, `academic_period_locks`), zero-float `GradingScaleService`, acyclic `AcademicUnit` DAG check, duplicate-lock & Maker-Checker unlock integration, 10 Filament v5 `/admin` Academic Setup resources with `ActiveCampusContext` scoping, read-only `GET /api/v1/calendar/events`, idempotent Stage 6 `TenantDemoSeeder`, and Academic PestPHP suites.
 - **Stage 5:** Central Control DB & Tenant schemas, `Platform` & `IAM` PSR-4 modules, isolated Filament v5 `/platform` (`erp_central_session`) & `/admin` (`erp_tenant_session`) panels with `CampusSwitcher`, dual-plane RBAC (`PlatformRole`/`TenantRole`), SHA-256 hash-chained audit logs (`erp:audit-verify`), Maker-Checker engine, `BlindIndexService`/`PiiRevealService`, Break-Glass token governance, Sanctum API v1 auth/2FA, Webhook tenant resolver, Stage 5 `TenantDemoSeeder`, and Pest `TEN-01`–`TEN-07` cross-tenant isolation suite.
 - **Stage 4:** Laravel 13 application foundation, `TENANCY_MODE=saas|standalone` configuration, CI/CD (`.github/workflows/ci.yml`), Resumable Tenant-wise Migration Runner (`erp:tenants-migrate`), `/api/health`, PII-scrubbed logging, and quality gates (`PestPHP`, `Larastan L6+`, `Laravel Pint`).

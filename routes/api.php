@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\HealthController;
 use App\Modules\Academic\Http\Controllers\Api\V1\AcademicCalendarController;
 use App\Modules\IAM\Http\Controllers\Api\V1\AuthController;
 use App\Modules\IAM\Http\Controllers\Api\V1\WebhookReceiverController;
+use App\Modules\Student\Http\Controllers\Api\V1\GuardianPortalController;
 use App\Support\Tenancy\Middleware\InitializeTenancyForMode;
 use App\Support\Tenancy\Middleware\WebhookTenantResolverMiddleware;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,15 @@ Route::prefix('v1')
         Route::middleware(['auth:sanctum', 'throttle:erp-api'])->group(function (): void {
             Route::get('/calendar/events', [AcademicCalendarController::class, 'index'])
                 ->name('api.v1.calendar.events');
+
+            Route::get('/guardian/children', [GuardianPortalController::class, 'children'])
+                ->name('api.v1.guardian.children');
+
+            Route::get('/consents', [GuardianPortalController::class, 'consentsIndex'])
+                ->name('api.v1.consents.index');
+
+            Route::put('/consents', [GuardianPortalController::class, 'consentsUpdate'])
+                ->name('api.v1.consents.update');
         });
     });
 

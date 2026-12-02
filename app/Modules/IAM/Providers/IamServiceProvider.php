@@ -17,6 +17,7 @@ use App\Modules\IAM\Services\ApprovalService;
 use App\Modules\IAM\Services\AuditChainService;
 use App\Modules\IAM\Services\AuditVerificationService;
 use App\Modules\IAM\Services\BreakGlassService;
+use App\Modules\IAM\Services\ConsentService;
 use App\Modules\IAM\Services\PiiRevealService;
 use App\Modules\IAM\Services\TwoFactorRolePolicyService;
 use Illuminate\Support\Facades\Gate;
@@ -33,6 +34,7 @@ class IamServiceProvider extends ServiceProvider
         $this->app->singleton(PiiRevealService::class);
         $this->app->singleton(BreakGlassService::class);
         $this->app->singleton(TwoFactorRolePolicyService::class);
+        $this->app->singleton(ConsentService::class);
     }
 
     public function boot(): void

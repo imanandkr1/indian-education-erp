@@ -44,4 +44,18 @@ return [
     'blind_index_key_v1' => env('BLIND_INDEX_KEY_V1'),
     'blind_index_key_v2' => env('BLIND_INDEX_KEY_V2'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Bilingual PDF Rendering (Headless Chromium / Browsershot — NO DomPDF)
+    |--------------------------------------------------------------------------
+    */
+    'pdf_driver' => env('ERP_PDF_DRIVER', 'browsershot'),
+    'browsershot' => [
+        'chrome_path' => env('BROWSERSHOT_CHROME_PATH'),
+        'node_binary' => env('BROWSERSHOT_NODE_BINARY'),
+        'npm_binary' => env('BROWSERSHOT_NPM_BINARY'),
+        'no_sandbox' => (bool) env('BROWSERSHOT_NO_SANDBOX', false),
+        'timeout_seconds' => (int) env('BROWSERSHOT_TIMEOUT', 60),
+    ],
+
 ];

@@ -6,6 +6,9 @@ namespace App\Providers;
 
 use App\Console\Commands\AuditVerifyCommand;
 use App\Console\Commands\TenantsMigrateCommand;
+use App\Support\Pdf\BrowsershotPdfRenderer;
+use App\Support\Pdf\FakePdfRenderer;
+use App\Support\Pdf\PdfRendererInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,7 +18,13 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(FakePdfRenderer::class);
+
+        $this->app->bind(PdfRendererInterface::class, function ($app): PdfRendererInterface {
+            return config('erp.pdf_driver') === 'fake'
+                ? $app->make(FakePdfRenderer::class)
+                : new BrowsershotPdfRenderer;
+        });
     }
 
     public function boot(): void

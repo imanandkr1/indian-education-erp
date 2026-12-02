@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Services;
 
 use App\Modules\Platform\Models\Tenant\Campus;
+use App\Modules\Platform\Models\Tenant\Institution;
 use Illuminate\Support\Collection;
 
 class CampusQueryService
@@ -36,5 +37,10 @@ class CampusQueryService
             ->where('id', $campusId)
             ->where('is_active', true)
             ->exists();
+    }
+
+    public function getInstitutionName(): string
+    {
+        return (string) (Institution::query()->value('name') ?? 'Institution');
     }
 }
